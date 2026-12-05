@@ -1,5 +1,4 @@
-/* Styles from Quiz/src/pages/about.astro. Astro scoped them with an attribute
- * selector; nesting under .qz-page-about gives the same extra specificity. */
+/* About page styles, nested under .qz-page-about. */
 .qz-page-about {
   html,
   body {

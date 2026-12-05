@@ -2,7 +2,7 @@ import { type ReactNode, useEffect } from 'react';
 import { usePageMeta } from '@/lib/page-meta';
 import '@/css/app.css';
 
-/** Port of Quiz/src/layouts/AuthLayout.astro: grid-paper background with the card centred. */
+/** Auth page layout: grid-paper background with the card centred. */
 export function AuthLayout({ title, description, children }: { title: string; description: string; children: ReactNode }) {
     usePageMeta(title, description);
     useEffect(() => {
@@ -28,7 +28,7 @@ export function GoogleIcon() {
     );
 }
 
-/** Same Google button as the original. In the demo it just shows a note. */
+/** Google sign-in button. In the demo it just shows a note. */
 export function GoogleButton({ onClick }: { onClick: () => void }) {
     return (
         <button

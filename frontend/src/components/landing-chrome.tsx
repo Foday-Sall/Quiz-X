@@ -42,7 +42,7 @@ export function Navbar() {
         };
     }, []);
 
-    // Close the mobile menu after tapping an in-page link (the original left it open).
+    // Close the mobile menu after tapping an in-page link.
     const closeMenu = () => setMenuOpen(false);
 
     return (

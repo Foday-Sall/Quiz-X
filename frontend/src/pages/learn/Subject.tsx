@@ -1,4 +1,4 @@
-/** /learn/:subject — port of pages/learn/[subject].astro + TopicPath.svelte + BackButton.svelte. */
+/** /learn/:subject — the subject's topic path. Topics unlock one by one as you pass them. */
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,7 @@ import { currentUser } from '@/lib/demo-auth';
 import { loadState, topicsFor } from '@/lib/learn-data';
 import { usePageMeta } from '@/lib/page-meta';
 import '@/css/app.css';
-import '@/css/learn-original.css';
+import '@/css/learn/index.css';
 
 const SUBJECT_TITLES: Record<string, string> = {
     english: 'English', maths: 'Mathematics', science: 'Science', physics: 'Physics', biology: 'Biology',
@@ -65,7 +65,7 @@ export default function Subject({ subject: raw }: { subject: string }) {
         <div className="min-h-screen bg-white">
             <div className="mx-auto max-w-[600px] px-0 py-8">
                 <BackButton href={`/learn?tab=${fromTab}`} />
-                <div className="c-path contents">
+                <div className="learn-topic-path contents">
                     <div className="topic-path">
                         <div className="path-banner">
                             <h2>{title}</h2>

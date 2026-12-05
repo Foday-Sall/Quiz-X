@@ -10,7 +10,7 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/comp
 import { Spinner } from '@/components/ui/spinner';
 import { emailTaken, resetPassword } from '@/lib/demo-auth';
 
-// Port of Quiz/src/components/ForgotPasswordForm.svelte. Demo: no email is sent; the code is always 123456.
+// Forgot password flow. Demo: no email is sent; the code is always 123456.
 type FieldErrors = Partial<Record<'email' | 'otp' | 'password' | 'confirm', string>>;
 const strong = (p: string) => p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p);
 

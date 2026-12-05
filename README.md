@@ -21,5 +21,5 @@ Copy `frontend/.env.example` to `frontend/.env` to change it.
 
 ## Styles
 
-`frontend/src/css/landing/` keeps the original file split. All colour tokens are scoped to
+`frontend/src/css/landing/` is split by concern (tokens, base, layout, navbar, components…). All colour tokens are scoped to
 `.qz-landing` (not `:root`) so they can't collide with another theme's `--primary`, `--border`, etc.

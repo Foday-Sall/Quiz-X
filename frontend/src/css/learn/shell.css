@@ -1,0 +1,90 @@
+.learn-shell .bottom-nav.modal-open-hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .learn-shell .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #4a4a4a;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .learn-shell .nav-item.active {
+    color: #ff3e00;
+    background: #f5f5f0;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .learn-shell .nav-item:hover {
+      background: #fff0e8;
+      color: #ff3e00;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px rgba(255, 90, 31, 0.12);
+      border-color: transparent;
+    }
+  }
+
+  .learn-shell .top-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 3px 9px 3px 4px;
+    border: 1px solid #e4e8ef;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #344054;
+    box-shadow: 0 3px 10px rgba(31, 41, 55, .06);
+    font-size: 12px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+  .learn-shell .top-stat-icon {
+    display: grid;
+    width: 27px;
+    height: 27px;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .learn-shell .top-stat-value { line-height: 1; }
+  .learn-shell .top-stat-refill { margin-left: -2px; color: #98a2b3; font-size: 10px; font-weight: 750; }
+  .learn-shell .top-stat-hearts { color: #b5473b; }
+  .learn-shell .top-stat-hearts .top-stat-icon { background: #fff0ee; color: #e05a47; }
+  .learn-shell .top-stat-xp { color: #875f1b; }
+  .learn-shell .top-stat-xp .top-stat-icon { background: #fff4ce; color: #d89b1d; }
+  .learn-shell .top-stat-streak { color: #b4532f; }
+  .learn-shell .top-stat-streak .top-stat-icon { background: #fff0e8; color: #e86f3f; }
+  @media (max-width: 420px) {
+    .learn-shell .top-stat { gap: 4px; min-height: 31px; padding-right: 7px; font-size: 11px; }
+    .learn-shell .top-stat-icon { width: 24px; height: 24px; }
+    .learn-shell .top-stat-refill { display: inline; font-size: 9px; white-space: nowrap; }
+    .learn-shell .top-stat-streak, .learn-shell .top-stat-xp { display: none; }
+  }
+  @media (max-width: 359px) {
+    .learn-shell header { gap: 0.4rem; }
+    .learn-shell header h1 { font-size: 17px; }
+  }
+
+  .learn-shell .dialog-backdrop { animation: dialog-fade-in 0.2s ease-out; }
+  .learn-shell .dialog-card { animation: dialog-scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes dialog-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dialog-scale-in {
+    from { opacity: 0; transform: scale(0.95) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }

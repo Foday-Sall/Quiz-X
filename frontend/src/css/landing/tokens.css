@@ -1,5 +1,5 @@
 /*
- * Landing design tokens (from Quiz/src/styles/landing/tokens.css).
+ * Landing design tokens.
  *
  * Scoped to .qz-landing instead of :root. The dashboard theme (app.css / shadcn)
  * also defines --primary, --secondary, --accent, --card, --border and --muted
@@ -24,7 +24,7 @@
   --radius: 0.5em;
   --radius-lg: 0.8em;
 
-  /* Used by the navbar user dropdown (never defined in the original). */
+  /* Used by the navbar user dropdown . */
   --card-bg: #ffffff;
   --text-muted: #4a4a4a;
   --danger: #e74c3c;
@@ -32,7 +32,7 @@
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
   --radius-md: 0.5em;
 
-  /* The landing is light-only, like the original, even if the OS is in dark mode. */
+  /* The landing is light-only, even if the OS is in dark mode. */
   color-scheme: light;
   color: var(--text);
 }

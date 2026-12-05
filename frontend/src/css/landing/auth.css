@@ -1,4 +1,4 @@
-/* Auth pages: login, register, forgot/reset password (ported from Quiz/src/layouts/AuthLayout.astro). */
+/* Auth pages: login, register, forgot/reset password. */
 .qz-auth-grid {
   position: fixed;
   inset: 0;

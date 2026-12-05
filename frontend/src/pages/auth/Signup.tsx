@@ -10,7 +10,7 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/comp
 import { Spinner } from '@/components/ui/spinner';
 import { emailTaken, signUp } from '@/lib/demo-auth';
 
-// Port of Quiz/src/components/SignupForm.svelte. Demo: no email is sent; the code is always 123456.
+// Sign-up form. Demo: no email is sent; the code is always 123456.
 const DEMO_CODE = '123456';
 const orangeButton =
     'h-12 w-full rounded-none border-2 border-black bg-[#ff3e00] px-6 text-base font-bold text-white uppercase shadow-[4px_4px_0_0_#000] transition-all hover:bg-[#ff6d43] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none md:h-11';

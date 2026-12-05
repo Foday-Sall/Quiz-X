@@ -1,5 +1,4 @@
-/* Styles from Quiz/src/pages/privacy.astro. Astro scoped them with an attribute
- * selector; nesting under .qz-page-privacy gives the same extra specificity. */
+/* Privacy page styles, nested under .qz-page-privacy. */
 .qz-page-privacy {
 
   .back-btn {

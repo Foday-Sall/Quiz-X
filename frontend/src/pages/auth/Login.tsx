@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { signIn } from '@/lib/demo-auth';
 
-// Port of Quiz/src/components/LoginForm.svelte. Demo: accounts live in this browser only.
+// Sign-in form. Demo: accounts live in this browser only.
 export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

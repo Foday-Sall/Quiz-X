@@ -1,7 +1,7 @@
 /**
- * /learn — React port of the original Quiz LearnPage.svelte + LearnHome / LearnQuiz / LearnLeague /
- * LearnProfile. Markup and class names follow the originals; their scoped CSS is copied into
- * css/learn-original.css under .c-<component> wrappers. Data is demo-only (lib/learn-data.ts).
+ * /learn — the student dashboard: Home, Quiz, League and Profile tabs with the top stats bar and
+ * bottom navigation. Each section's styles live in css/learn/ under a .learn-<section> class.
+ * Progress, hearts and XP come from lib/learn-data.ts (stored in this browser).
  */
 import {
     ArrowRight, ArrowUpRight, Atom, BookOpen, BookOpenText, Calculator, Camera, CheckCircle2, Crown, Dna, FileText,
@@ -20,7 +20,7 @@ import {
 } from '@/lib/learn-data';
 import { usePageMeta } from '@/lib/page-meta';
 import '@/css/app.css';
-import '@/css/learn-original.css';
+import '@/css/learn/index.css';
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
@@ -34,7 +34,7 @@ const START_BTN =
     'bg-[#ff5a1f] hover:bg-[#ff7a4d] text-white border border-[#ff5a1f] rounded-xl px-5 py-2.5 h-auto text-sm font-extrabold uppercase tracking-wider shadow-[0_6px_14px_rgba(255,90,31,0.22)] hover:shadow-[0_8px_18px_rgba(255,90,31,0.28)] active:shadow-[0_3px_8px_rgba(255,90,31,0.2)] transition-all';
 
 function Scope({ name, children }: { name: string; children: ReactNode }) {
-    return <div className={`c-${name} contents`}>{children}</div>;
+    return <div className={`learn-${name} contents`}>{children}</div>;
 }
 
 export default function Learn() {
@@ -69,7 +69,7 @@ export default function Learn() {
     const displayName = state.username ? `@${state.username}` : user.name;
 
     return (
-        <Scope name="page">
+        <Scope name="shell">
             <div className="min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
                 <div className="mx-auto max-w-[1200px] px-5 pb-[calc(96px+1.25rem)] max-sm:px-[14px] md:pb-28">
                     <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#eee6df] bg-[#fffcf8]/95 px-2 py-2 backdrop-blur-sm md:py-3">
@@ -167,7 +167,7 @@ export default function Learn() {
     );
 }
 
-// ---------------- Home (LearnHome.svelte) ----------------
+// ---------------- Home ----------------
 
 function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnState; name: string; checkHeartsBeforePlay: () => boolean }) {
     const firstName = name.split(' ')[0] || 'Student';
@@ -269,7 +269,7 @@ function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnState; na
     );
 }
 
-/** Stand-in for FurMascot.svelte (a canvas fur heart): a fluffy orange heart. */
+/** The fluffy heart mascot on the welcome card. */
 function HeartMascot() {
     return (
         <svg viewBox="0 0 100 100" className="h-20 w-20 md:h-24 md:w-24" aria-hidden="true">
@@ -287,7 +287,7 @@ function HeartMascot() {
     );
 }
 
-// ---------------- Quiz tab (LearnQuiz.svelte) ----------------
+// ---------------- Quiz tab ----------------
 
 const PAPER_ICONS: Record<string, typeof Atom> = {
     english: BookOpenText, maths: Calculator, ses: Globe2, science: Microscope, agriculture: Sprout,
@@ -316,7 +316,7 @@ function QuizTab({ state }: { state: LearnState }) {
 
     return (
         <div className="w-full min-w-0 max-w-full space-y-6 overflow-x-clip">
-            <Scope name="papers">
+            <Scope name="past-papers">
                 <div id="past-papers" className="quiz-past-papers">
                     <div className="section-heading">
                         <div>
@@ -404,7 +404,7 @@ function QuizTab({ state }: { state: LearnState }) {
                 </div>
             </Scope>
 
-            <Scope name="flash">
+            <Scope name="flashcards">
                 <section id="flashcards" className="flashcards-section" aria-labelledby="flashcards-title">
                     <div className="flashcards-header">
                         <div className="flashcards-heading">
@@ -462,7 +462,7 @@ function QuizTab({ state }: { state: LearnState }) {
                 </section>
             </Scope>
 
-            <Scope name="history">
+            <Scope name="practice-quizzes">
                 <div id="quiz-history" className="quiz-history" role="region" aria-label="Practice quizzes">
                     <div className="quiz-history-header">
                         <div className="section-title">Practice Quizzes</div>
@@ -511,7 +511,7 @@ function QuizTab({ state }: { state: LearnState }) {
     );
 }
 
-// ---------------- League (LearnLeague.svelte) ----------------
+// ---------------- League ----------------
 
 function LeagueTab({ state, displayName }: { state: LearnState; displayName: string }) {
     const quizzesCompleted = state.attempts.length;
@@ -603,7 +603,7 @@ function LeagueTab({ state, displayName }: { state: LearnState; displayName: str
     );
 }
 
-// ---------------- Profile (LearnProfile.svelte) ----------------
+// ---------------- Profile ----------------
 
 const FIELD = 'min-w-0 border-2 border-[#050505] rounded-[8px] shadow-[3px_3px_0_#050505] focus-visible:border-[#4d61ff] focus-visible:shadow-[4px_4px_0_#4d61ff] focus-visible:-translate-x-[2px] focus-visible:-translate-y-[2px] transition-all';
 const LABEL = 'text-[11px] font-extrabold uppercase tracking-wider text-[#050505]';

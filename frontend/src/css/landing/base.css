@@ -1,7 +1,6 @@
 /*
  * Undo Tailwind's preflight inside the landing.
- * The original Astro page had no Tailwind, so it rendered on the browser's
- * default styles. Preflight changes line-height (1.5), borders, headings,
+ * The landing is designed on the browser's default styles. Preflight changes line-height (1.5), borders, headings,
  * links, buttons, lists and images, which shifted every section by a few pixels.
  * `all: revert` rolls those back to browser defaults. :where() keeps specificity
  * at zero so every landing rule below still wins. SVGs are skipped because
@@ -11,8 +10,7 @@
   all: revert;
 }
 
-/* Base reset (from Quiz/src/styles/landing/base.css), scoped to landing pages.
- * :where() keeps specificity at zero, exactly like the original bare `*`. */
+/* Base reset, scoped to landing pages. :where() keeps specificity at zero, like a bare `*`. */
 :where(.qz-landing),
 :where(.qz-landing) * {
   box-sizing: border-box;

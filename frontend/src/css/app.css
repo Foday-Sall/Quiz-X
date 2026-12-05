@@ -1,8 +1,6 @@
 /*
- * App pages (sign in/up, forgot password, and later /learn).
- * Same setup as the original Quiz/src/styles/global.css + AuthLayout.astro. The original has no
- * shadcn colour variables (--background, --card…): its shadcn components take their colours from
- * these :root values and the explicit classes on each element, so we don't define them either.
+ * App pages (sign in/up, forgot password, /learn). shadcn components take their colours from
+ * these :root values plus the classes on each element, so no --background/--card variables.
  * Loaded only by app pages (each route is its own chunk), so none of this reaches the landing.
  */
 @import 'tailwindcss';
@@ -34,7 +32,7 @@ body {
   color: hsl(0 0% 3.9%);
 }
 
-/* ---- AuthLayout.astro (its scoped <style>) ---- */
+/* ---- Auth layout ---- */
 html.qz-auth {
   min-height: 100%;
   background: var(--bg);
@@ -93,7 +91,7 @@ html.qz-auth body {
   }
 }
 
-/* ---- LoginForm.svelte (its scoped <style>) ---- */
+/* ---- Login form ---- */
 .auth-card {
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;

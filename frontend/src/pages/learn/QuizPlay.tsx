@@ -1,11 +1,11 @@
-/** /learn/:subject/quiz — port of lib/components/Quiz.svelte (game screen, lifelines, result modal). Demo questions. */
+/** /learn/:subject/quiz — the quiz game: progress dots, skip and 50/50 lifelines, hearts and the result screen. */
 import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { currentUser } from '@/lib/demo-auth';
 import { findTopic, loadState, pctOf, questionsFor, recordAttempt } from '@/lib/learn-data';
 import { usePageMeta } from '@/lib/page-meta';
 import '@/css/app.css';
-import '@/css/learn-original.css';
+import '@/css/learn/index.css';
 
 const CONFETTI_COLORS = ['#f44336', '#e91e63', '#9c27b0', '#3f51b5', '#2196f3', '#009688', '#4caf50', '#ffeb3b', '#ff9800', '#ff5722'];
 
@@ -67,7 +67,7 @@ export default function QuizPlay({ subject }: { subject: string }) {
         if (wild.skip < 1 || answered) return;
         setWild({ ...wild, skip: wild.skip - 1 });
         const answers = [...selected];
-        answers[index] = q.answer; // a skip counts as answered correctly, like the original's free pass
+        answers[index] = q.answer; // a skip is a free pass: it counts as correct
         setSelected(answers);
         advance(answers, hearts);
     };
@@ -105,7 +105,7 @@ export default function QuizPlay({ subject }: { subject: string }) {
     const progPercent = (index / Math.max(1, questions.length - 1)) * 100;
 
     return (
-        <div className="c-quiz contents">
+        <div className="learn-quiz-game contents">
             <div className="quiz-game-screen theme-green">
                 <div className="game-bg-texture" />
                 <div className="game-ui-wrapper">

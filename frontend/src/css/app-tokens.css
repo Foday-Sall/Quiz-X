@@ -1,4 +1,4 @@
-/* Original landing tokens on :root, exactly as Quiz/src/layouts/AuthLayout.astro loads them.
+/* Brand tokens on :root for the app pages (auth, learn).
  * Only app pages (auth, learn) load this file; the landing uses the scoped copy in landing/tokens.css. */
 
 :root {
