@@ -11,15 +11,20 @@ import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Trophy, Volume2, Volum
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
+import { LongQuestion } from '@/components/learn/long-question';
+import { PassageReader } from '@/components/learn/passage-reader';
 import { StreakScreen } from '@/components/learn/streak-screen';
 import { type Question, questionsFor } from '@/data/questions';
 import { findTopic } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { pctOf } from '@/lib/format';
+import { getDisplayQuestion, hasLongQuestionContent, renderQuestionText } from '@/lib/question-display';
+import { isCompactFormula, isLongCompactFormula, renderMathText } from '@/lib/math';
 import { loadState, nextHeartInSeconds, recordAttempt, spendHeart } from '@/lib/progress';
 import { isMuted, playSound, preloadSounds, setMuted } from '@/lib/sounds';
 import '@/styles/app.css';
+import '@/styles/quiz-player.css';
 import styles from './quiz-page.module.css';
 
 const QUESTION_COUNT = 8;
@@ -147,6 +152,11 @@ export default function QuizPage() {
     const [review, setReview] = useState(false);
     const [exitWarning, setExitWarning] = useState(false);
     const [shareToast, setShareToast] = useState(false);
+    const [showPassage, setShowPassage] = useState(false);
+    const [showInstructions, setShowInstructions] = useState(false);
+    // Index of the question whose "Scroll for more" hint the player has already scrolled past.
+    const [scrollDismissedFor, setScrollDismissedFor] = useState<number | null>(null);
+    const screenRef = useRef<HTMLDivElement>(null);
     const [countdown, setCountdown] = useState(() => nextHeartInSeconds(loadState()));
     const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -316,9 +326,21 @@ export default function QuizPage() {
     const pageEnd = Math.min(pageStart + PROG_PAGE_SIZE, questions.length);
     const progPercent = pageEnd > pageStart ? Math.round(((index - pageStart + 1) / (pageEnd - pageStart)) * 100) : 0;
 
+    const display = getDisplayQuestion(q ?? null);
+    const isLongLayout = Boolean(q?.imageUrl);
+    const showScrollHint = Boolean(q) && hasLongQuestionContent(display.text, q?.options ?? [], isLongLayout) && scrollDismissedFor !== index;
+
+    const onScreenScroll = () => {
+        if ((screenRef.current?.scrollTop ?? 0) > 18 && scrollDismissedFor !== index) setScrollDismissedFor(index);
+    };
+
     return (
         <div className={`${styles.root} contents`}>
-            <div className={`${styles.quizGameScreen} ${styles.themeGreen}`}>
+            <div
+                ref={screenRef}
+                onScroll={onScreenScroll}
+                className={`${styles.quizGameScreen} ${styles.themeGreen} quiz-game-screen theme-green`}
+            >
                 <div className={styles.gameBgTexture} />
                 <div className={styles.gameUiWrapper}>
                     <div className={styles.gameTopLeft}>
@@ -378,11 +400,29 @@ export default function QuizPage() {
                             )}
                             <div className={styles.gameMainContent}>
                                 <div className={styles.gameProgWrap}>
-                                    {questions.length > PROG_PAGE_SIZE && (
-                                        <div className={styles.gameProgHeader}>
-                                            <div className={styles.gameProgRangeLabel}>
-                                                Questions {pageStart + 1}–{pageEnd} of {questions.length}
-                                            </div>
+                                    {(questions.length > PROG_PAGE_SIZE || display.passage || display.fullDirections) && (
+                                        <div className={`${styles.gameProgHeader} game-prog-header`}>
+                                            {questions.length > PROG_PAGE_SIZE && (
+                                                <div className={styles.gameProgRangeLabel}>
+                                                    Questions {pageStart + 1}–{pageEnd} of {questions.length}
+                                                </div>
+                                            )}
+                                            {display.passage && display.fullDirections ? (
+                                                <button className="question-reader-button" type="button" aria-label="Read passage and instructions" title="Read passage and instructions" onClick={() => setShowPassage(true)}>
+                                                    <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
+                                                    <span className="reader-button-label">Read</span>
+                                                </button>
+                                            ) : display.passage ? (
+                                                <button className="question-reader-button" type="button" aria-label="Read passage" title="Read passage" onClick={() => setShowPassage(true)}>
+                                                    <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
+                                                    <span className="reader-button-label">Read passage</span>
+                                                </button>
+                                            ) : display.fullDirections ? (
+                                                <button className="question-reader-button" type="button" aria-label="Read instructions" title="Read instructions" onClick={() => setShowInstructions(true)}>
+                                                    <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
+                                                    <span className="reader-button-label">Read instructions</span>
+                                                </button>
+                                            ) : null}
                                         </div>
                                     )}
                                     <div className={styles.gameProgBar}>
@@ -406,31 +446,72 @@ export default function QuizPage() {
                                         })}
                                     </div>
                                 </div>
-                                <div className={styles.questionContentLayout}>
-                                    <div className={styles.clozeQuestionColumn}>
-                                        <div className={styles.gameQBox}>
-                                            <div className={styles.questionText}>{q.q}</div>
-                                        </div>
-                                        <div key={`${questions[0]?.q}-${index}`} className={styles.gameAnswersGrid}>
-                                            {q.options.map((option, idx) => {
-                                                const st = answerState(idx);
-                                                const isHidden = hidden.has(idx);
-                                                return (
-                                                    <button
-                                                        key={idx}
-                                                        className={`${styles.answerBtn} ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight}` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate}` : ''}`}
-                                                        disabled={answered || isHidden}
-                                                        onClick={() => select(idx)}
-                                                        aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
-                                                    >
-                                                        <span className={styles.answerCircle} aria-hidden="true" />
-                                                        <span className={styles.answerText}>{option}</span>
-                                                    </button>
-                                                );
-                                            })}
+                                {showScrollHint && (
+                                    <div className="scroll-hint" role="status" aria-live="polite">
+                                        <span>Scroll for more</span>
+                                        <span className="scroll-hint-arrow" aria-hidden="true">↓</span>
+                                    </div>
+                                )}
+                                {isLongLayout ? (
+                                    <LongQuestion
+                                        key={index}
+                                        questionNumber={q.questionNumber}
+                                        text={display.text}
+                                        imageUrl={q.imageUrl}
+                                        options={q.options}
+                                        getAnswerState={answerState as (idx: number) => '' | 'correct' | 'wrong'}
+                                        isAnswerDisabled={(idx) => answered || hidden.has(idx)}
+                                        onSelect={select}
+                                    />
+                                ) : (
+                                    <div className={`${styles.questionContentLayout} question-content-layout${display.passage ? ' cloze-question-layout' : ''}`}>
+                                        {display.passage && (
+                                            <div className="cloze-desktop-passage" aria-label="Reading passage">
+                                                <div className="cloze-panel-heading">
+                                                    <span>Reading passage</span>
+                                                    <strong>Gap {display.gapNumber}</strong>
+                                                </div>
+                                                <div
+                                                    className="cloze-desktop-passage-text"
+                                                    dangerouslySetInnerHTML={{ __html: renderMathText(display.passage) }}
+                                                />
+                                            </div>
+                                        )}
+                                        <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
+                                            <div className={`${styles.gameQBox} game-q-box`}>
+                                                {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
+                                                <div
+                                                    className={styles.questionText}
+                                                    dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
+                                                />
+                                            </div>
+                                            <div
+                                                key={`${questions[0]?.q}-${index}`}
+                                                className={`${styles.gameAnswersGrid} game-answers-grid${q.options.some((o) => isLongCompactFormula(o)) ? ' formula-long-options' : ''}`}
+                                            >
+                                                {q.options.map((option, idx) => {
+                                                    const st = answerState(idx);
+                                                    const isHidden = hidden.has(idx);
+                                                    return (
+                                                        <button
+                                                            key={idx}
+                                                            className={`${styles.answerBtn} answer-btn ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight} shake-left-right correct` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate} vibrate wrong` : ''}`}
+                                                            disabled={answered || isHidden}
+                                                            onClick={() => select(idx)}
+                                                            aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
+                                                        >
+                                                            <span className={styles.answerCircle} aria-hidden="true" />
+                                                            <span
+                                                                className={`${styles.answerText} answer-text${isCompactFormula(option) ? ' compact-formula' : ''}`}
+                                                                dangerouslySetInnerHTML={{ __html: renderMathText(option, { compact: true }) }}
+                                                            />
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </>
                     )}
@@ -618,6 +699,20 @@ export default function QuizPage() {
                 {showStreak && <StreakScreen streak={streakValue} onNext={() => setShowStreak(false)} />}
 
                 {shareToast && <div className={styles.shareToast}>Link copied!</div>}
+
+                {showPassage && display.passage && (
+                    <PassageReader
+                        kind="passage"
+                        gapNumber={display.gapNumber}
+                        passage={display.passage}
+                        instructions={display.fullDirections}
+                        onClose={() => setShowPassage(false)}
+                    />
+                )}
+
+                {showInstructions && display.fullDirections && (
+                    <PassageReader kind="instructions" instructions={display.fullDirections} onClose={() => setShowInstructions(false)} />
+                )}
 
                 {outOfHearts && (
                     <div className={styles.outOfHeartsScreen}>

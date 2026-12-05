@@ -3,6 +3,19 @@ export interface Question {
     options: string[];
     answer: number;
     explanation: string;
+    /** Question number shown in the long-question view, e.g. "12". */
+    questionNumber?: string;
+    /** Full prompt when `q` is a short label. */
+    promptText?: string;
+    /** Official instructions, shown in the instructions reader. */
+    instructionText?: string;
+    /** Reading passage for cloze (gap-fill) questions. */
+    passageText?: string;
+    /** Gap number inside the passage, e.g. "77". */
+    gapNumber?: string;
+    questionKind?: string;
+    /** Diagram shown with the question; switches to the long-question layout. */
+    imageUrl?: string;
 }
 
 export const BANK: Record<string, Question[]> = {
