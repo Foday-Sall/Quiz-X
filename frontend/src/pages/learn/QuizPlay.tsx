@@ -1,140 +1,298 @@
-import { Heart, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+/** /learn/:subject/quiz — port of lib/components/Quiz.svelte (game screen, lifelines, result modal). Demo questions. */
+import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { currentUser } from '@/lib/demo-auth';
-import { findTopic, loadState, pctOf, questionsFor, recordAttempt, subjectInfo } from '@/lib/learn-data';
+import { findTopic, loadState, pctOf, questionsFor, recordAttempt } from '@/lib/learn-data';
 import { usePageMeta } from '@/lib/page-meta';
-import { ORANGE_BTN } from './Learn';
 import '@/css/app.css';
+import '@/css/learn-original.css';
 
-/** /learn/:subject/quiz?topic=… or ?mode=past-paper — demo questions, scored in the browser. */
+const CONFETTI_COLORS = ['#f44336', '#e91e63', '#9c27b0', '#3f51b5', '#2196f3', '#009688', '#4caf50', '#ffeb3b', '#ff9800', '#ff5722'];
+
 export default function QuizPlay({ subject }: { subject: string }) {
     const params = new URLSearchParams(location.search);
     const topic = findTopic(params.get('topic') ?? '');
-    const isPaper = params.get('mode') === 'past-paper';
-    const meta = subjectInfo(subject);
-    const questions = useMemo(() => questionsFor(subject, 8), [subject]);
-    const [hearts] = useState(() => loadState().hearts);
-    const [i, setI] = useState(0);
-    const [picked, setPicked] = useState<number | null>(null);
-    const [score, setScore] = useState(0);
-    const [done, setDone] = useState(false);
-    const title = topic?.title ?? (isPaper ? 'Past paper practice' : `${meta.name} practice`);
-    usePageMeta(`${title} - Quiz Gm`, `${meta.name} quiz`);
+    const mode = params.get('mode') === 'past-paper' ? 'past-paper' : topic ? 'topic' : 'practice';
+    const fromTab = params.get('from') === 'quiz' || mode === 'past-paper' ? 'quiz' : 'home';
+    const backHref = topic ? `/learn/${subject}?from=${fromTab}` : `/learn?tab=${fromTab}`;
+    const backLabel = topic ? 'Back to topics' : 'Back to Learn';
+    const title = topic?.title ?? (mode === 'past-paper' ? 'Past paper' : 'Practice');
+
+    const [round, setRound] = useState(0);
+    const questions = useMemo(() => questionsFor(subject, 8), [subject, round]);
+    const startHearts = useRef(loadState().hearts);
+    const [hearts, setHearts] = useState(startHearts.current);
+    const [index, setIndex] = useState(0);
+    const [selected, setSelected] = useState<(number | undefined)[]>([]);
+    const [hidden, setHidden] = useState<Set<number>>(new Set());
+    const [wild, setWild] = useState({ skip: 1, half: 1 });
+    const [muted, setMuted] = useState(false);
+    const [result, setResult] = useState<{ score: number; total: number; accuracy: number; xpEarned: number; won: boolean } | null>(null);
+    const [review, setReview] = useState(false);
+    const [exitWarning, setExitWarning] = useState(false);
+    usePageMeta(`${title} - Quiz Gm`, 'Quiz Gm practice quiz');
 
     if (!currentUser()) {
         location.replace('/login');
         return null;
     }
-    const exit = () => location.assign(topic ? `/learn/${subject}` : isPaper ? '/learn?tab=quiz' : '/learn');
 
-    if (hearts <= 0 && !done) {
-        return (
-            <Shell>
-                <Card className="items-center gap-3 rounded-2xl p-8 text-center">
-                    <Heart className="size-12 text-[#ff4b4b]" fill="currentColor" />
-                    <h2 className="text-xl font-extrabold">You're out of hearts</h2>
-                    <p className="text-sm text-gray-500">Hearts come back over time. In this demo you can refill them from Home.</p>
-                    <Button className={ORANGE_BTN} onClick={() => location.assign('/learn')}>Back to Home</Button>
-                </Card>
-            </Shell>
-        );
-    }
+    const q = questions[index];
+    const answered = selected[index] !== undefined;
 
-    if (done) {
-        const pct = pctOf(score, questions.length);
-        const passed = pct >= 60;
-        return (
-            <Shell>
-                <Card className="items-center gap-3 rounded-2xl border border-[#e8e1da] p-8 text-center shadow-[0_10px_28px_rgba(50,35,25,0.08)]">
-                    <div className="text-5xl">{passed ? '🎉' : '💪'}</div>
-                    <h2 className="text-2xl font-extrabold text-[#24211f]">{passed ? 'Great job!' : 'Keep practising!'}</h2>
-                    <p className={`text-4xl font-black ${passed ? 'text-emerald-600' : 'text-red-500'}`}>{pct}%</p>
-                    <p className="text-sm font-semibold text-gray-500">
-                        {score}/{questions.length} correct · +{score * 10} XP{!passed ? ' · −1 heart' : ''}
-                    </p>
-                    <div className="mt-2 flex flex-wrap justify-center gap-2">
-                        <Button variant="outline" className="rounded-xl" onClick={() => location.reload()}>Try again</Button>
-                        <Button className={ORANGE_BTN} onClick={exit}>Continue</Button>
-                    </div>
-                </Card>
-            </Shell>
-        );
-    }
-
-    const q = questions[i];
-    const answered = picked !== null;
-    const next = () => {
-        const nextScore = score + (picked === q.answer ? 1 : 0);
-        setScore(nextScore);
-        if (i + 1 >= questions.length) {
-            recordAttempt({ subject, topicId: topic?.id, title, mode: isPaper ? 'past-paper' : topic ? 'topic' : 'practice', score: nextScore, totalQuestions: questions.length });
-            setDone(true);
-        } else {
-            setI(i + 1);
-            setPicked(null);
-        }
+    const endGame = (answers: (number | undefined)[]) => {
+        const score = questions.reduce((n, qq, i) => n + (answers[i] === qq.answer ? 1 : 0), 0);
+        const accuracy = pctOf(score, questions.length);
+        recordAttempt({ subject, topicId: topic?.id, title, mode, score, totalQuestions: questions.length });
+        setResult({ score, total: questions.length, accuracy, xpEarned: score * 10, won: accuracy >= 60 });
     };
 
-    return (
-        <Shell
-            top={
-                <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" aria-label="Quit" onClick={exit}>
-                        <X className="size-6 text-gray-500" />
-                    </Button>
-                    <Progress value={((i + (answered ? 1 : 0)) / questions.length) * 100} className="h-3 flex-1 bg-[#f1e9e2] [&>div]:bg-[#00e0b0]" />
-                    <span className="flex items-center gap-1 font-extrabold text-[#ff4b4b]">
-                        <Heart className="size-5" fill="currentColor" /> {hearts}
-                    </span>
-                </div>
-            }
-        >
-            <p className="text-xs font-extrabold uppercase tracking-wider" style={{ color: meta.color === '#ffc800' ? '#b38b00' : meta.color }}>
-                {meta.name} · {title} · {i + 1}/{questions.length}
-            </p>
-            <h2 className="mt-2 mb-5 text-xl font-extrabold text-[#24211f] md:text-2xl">{q.q}</h2>
-            <div className="space-y-3">
-                {q.options.map((opt, idx) => {
-                    const state = !answered ? 'idle' : idx === q.answer ? 'right' : idx === picked ? 'wrong' : 'dim';
-                    return (
-                        <button
-                            key={idx}
-                            disabled={answered}
-                            onClick={() => setPicked(idx)}
-                            className={`flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-4 text-left font-bold transition-all ${
-                                state === 'idle' ? 'border-[#e8e1da] hover:border-[#ff5a1f] active:scale-[0.99]'
-                                : state === 'right' ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                                : state === 'wrong' ? 'border-red-400 bg-red-50 text-red-600'
-                                : 'border-[#e8e1da] opacity-60'
-                            }`}
-                        >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-current text-sm">{'ABCD'[idx]}</span>
-                            {opt}
-                        </button>
-                    );
-                })}
-            </div>
-            {answered && (
-                <div className={`mt-5 rounded-2xl p-4 ${picked === q.answer ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
-                    <p className="font-extrabold">{picked === q.answer ? 'Correct!' : `Answer: ${q.options[q.answer]}`}</p>
-                    <p className="text-sm">{q.explanation}</p>
-                    <Button className={`${ORANGE_BTN} mt-3 w-full`} onClick={next}>
-                        {i + 1 >= questions.length ? 'Finish' : 'Next'}
-                    </Button>
-                </div>
-            )}
-        </Shell>
-    );
-}
+    const advance = (answers: (number | undefined)[], heartsLeft: number) => {
+        if (heartsLeft <= 0 || index + 1 >= questions.length) return endGame(answers);
+        setIndex(index + 1);
+        setHidden(new Set());
+    };
 
-function Shell({ children, top }: { children: React.ReactNode; top?: React.ReactNode }) {
+    const select = (idx: number) => {
+        if (answered || result) return;
+        const answers = [...selected];
+        answers[index] = idx;
+        setSelected(answers);
+        const left = idx === q.answer ? hearts : hearts - 1;
+        if (idx !== q.answer) setHearts(left);
+        setTimeout(() => advance(answers, left), idx === q.answer ? 1000 : 1200);
+    };
+
+    const useSkip = () => {
+        if (wild.skip < 1 || answered) return;
+        setWild({ ...wild, skip: wild.skip - 1 });
+        const answers = [...selected];
+        answers[index] = q.answer; // a skip counts as answered correctly, like the original's free pass
+        setSelected(answers);
+        advance(answers, hearts);
+    };
+
+    const useHalf = () => {
+        if (wild.half < 1 || answered) return;
+        setWild({ ...wild, half: wild.half - 1 });
+        const wrong = q.options.map((_, i) => i).filter((i) => i !== q.answer).sort(() => Math.random() - 0.5);
+        setHidden(new Set(wrong.slice(0, 2)));
+    };
+
+    const restart = () => {
+        startHearts.current = loadState().hearts;
+        setHearts(startHearts.current);
+        setRound(round + 1);
+        setIndex(0);
+        setSelected([]);
+        setHidden(new Set());
+        setWild({ skip: 1, half: 1 });
+        setResult(null);
+        setReview(false);
+    };
+
+    const share = async () => {
+        const text = `I scored ${result?.accuracy}% on Quiz Gm (${subject})!`;
+        try {
+            if (navigator.share) await navigator.share({ text, url: location.origin });
+            else await navigator.clipboard.writeText(`${text} ${location.origin}`);
+        } catch { /* cancelled */ }
+    };
+
+    const requestGoBack = () => (selected.some((a) => a !== undefined) && !result ? setExitWarning(true) : location.assign(backHref));
+    const answerState = (idx: number) => (!answered ? '' : idx === q.answer ? 'correct' : idx === selected[index] ? 'wrong' : '');
+    const mistakes = questions.map((qq, i) => ({ question: qq, index: i, selectedIndex: selected[i] })).filter((m) => m.selectedIndex !== undefined && m.selectedIndex !== m.question.answer);
+    const progPercent = (index / Math.max(1, questions.length - 1)) * 100;
+
     return (
-        <div className="min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
-            {top && <header className="sticky top-0 z-50 mx-auto max-w-2xl bg-[#fffcf8]/95 px-4 py-3 backdrop-blur-sm">{top}</header>}
-            <main className="mx-auto max-w-2xl px-4 pt-6 pb-16">{children}</main>
+        <div className="c-quiz contents">
+            <div className="quiz-game-screen theme-green">
+                <div className="game-bg-texture" />
+                <div className="game-ui-wrapper">
+                    <div className="game-top-left">
+                        <button className="game-btn-square" onClick={requestGoBack} aria-label="Back"><ArrowLeft className="size-5" /></button>
+                    </div>
+                    <div className="game-top-right">
+                        <div className="game-lifelines-box">
+                            <div className="game-lifeline-wrap">
+                                <button className={`game-lifeline-btn ${wild.skip > 0 && !answered ? 'active' : ''}`} onClick={useSkip} disabled={wild.skip < 1 || answered || !!result} aria-label="Skip lifeline"><SkipForward className="size-5" /></button>
+                                <span className="game-badge">x{wild.skip}</span>
+                            </div>
+                            <div className="game-lifeline-wrap">
+                                <button className={`game-lifeline-btn ${wild.half > 0 && !answered ? 'active' : ''}`} onClick={useHalf} disabled={wild.half < 1 || answered || !!result} aria-label="50/50 lifeline"><span>50</span></button>
+                                <span className="game-badge">x{wild.half}</span>
+                            </div>
+                            <div className="game-lifeline-wrap">
+                                <span className="game-lifeline-btn lives-display"><Heart className="size-6" /></span>
+                                <span className="game-badge">x{hearts}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {startHearts.current > 0 && q && (
+                        <div className={`game-main-content ${mode === 'past-paper' ? 'past-paper-quiz' : ''}`}>
+                            <div className="game-prog-wrap">
+                                <div className="game-prog-bar">
+                                    <div className="game-prog-line" style={{ ['--progress-width' as string]: `${progPercent}%` }} />
+                                    {questions.map((qq, i) => (
+                                        <button
+                                            key={i}
+                                            className={`prog-node ${selected[i] !== undefined ? (selected[i] === qq.answer ? 'correct' : 'wrong') : ''} ${i === index ? 'current' : ''}`}
+                                            disabled={i > index && selected[i] === undefined}
+                                        >
+                                            {i + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="question-content-layout">
+                                <div className="cloze-question-column">
+                                    <div className="game-q-box">
+                                        <div className="question-text">{q.q}</div>
+                                    </div>
+                                    <div key={`${round}-${index}`} className="game-answers-grid">
+                                        {q.options.map((option, idx) => {
+                                            const st = answerState(idx);
+                                            const isHidden = hidden.has(idx);
+                                            return (
+                                                <button
+                                                    key={idx}
+                                                    className={`answer-btn ${st === 'correct' ? 'correct shake-left-right' : ''} ${st === 'wrong' || isHidden ? 'wrong vibrate' : ''}`}
+                                                    disabled={answered || isHidden}
+                                                    onClick={() => select(idx)}
+                                                    aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
+                                                >
+                                                    <span className="answer-circle" aria-hidden="true" />
+                                                    <span className="answer-text">{option}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="game-bottom-right">
+                        <button className="game-btn-square" onClick={() => setMuted(!muted)} aria-label="Sound">
+                            {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+                        </button>
+                    </div>
+                </div>
+
+                {result?.won && (
+                    <div className="confetti-container">
+                        {Array.from({ length: 80 }, (_, i) => (
+                            <div
+                                key={i}
+                                className="confetti-piece"
+                                style={{
+                                    left: `${Math.random() * 100}%`,
+                                    background: CONFETTI_COLORS[i % 10],
+                                    width: Math.random() * 8 + 4,
+                                    height: Math.random() * 8 + 4,
+                                    animationDelay: `${Math.random() * 2}s`,
+                                    animationDuration: `${Math.random() * 2 + 2}s`,
+                                    borderRadius: i % 2 ? '50%' : '2px',
+                                }}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {result && (
+                    <dialog open className="go-modal">
+                        <div className="go-modal-content ai-result-content">
+                            {review ? (
+                                <>
+                                    <div className="ai-result-heading">
+                                        <div>
+                                            <span className="ai-result-kicker">REVIEW MISTAKES</span>
+                                            <h2 className="ai-result-title">Learn from this round</h2>
+                                        </div>
+                                        <button className="ai-result-close" type="button" aria-label="Back to result summary" onClick={() => setReview(false)}><X className="size-5" /></button>
+                                    </div>
+                                    <p className="ai-result-review-intro">Here are the questions that need another look.</p>
+                                    <div className="ai-mistake-list">
+                                        {mistakes.length ? mistakes.map((m) => (
+                                            <article key={m.index} className="ai-mistake-item">
+                                                <div className="ai-mistake-number">{m.index + 1}</div>
+                                                <div className="ai-mistake-body">
+                                                    <p className="ai-mistake-question">{m.question.q}</p>
+                                                    <div className="ai-answer-row ai-answer-wrong"><span>Your answer</span><strong>{String.fromCharCode(65 + m.selectedIndex!)}. {m.question.options[m.selectedIndex!]}</strong></div>
+                                                    <div className="ai-answer-row ai-answer-correct"><span>Correct answer</span><strong>{String.fromCharCode(65 + m.question.answer)}. {m.question.options[m.question.answer]}</strong></div>
+                                                </div>
+                                            </article>
+                                        )) : (
+                                            <div className="ai-no-mistakes"><Trophy className="size-8" /><strong>No incorrect answers to review.</strong><span>That was a clean round.</span></div>
+                                        )}
+                                    </div>
+                                    <button className="ai-result-secondary" type="button" onClick={() => setReview(false)}>Back to summary</button>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="ai-result-heading">
+                                        <div>
+                                            <span className="ai-result-kicker">QUIZ COMPLETE</span>
+                                            <h2 className="ai-result-title">{result.won ? 'Nice work' : 'Keep going'}</h2>
+                                            <p className="ai-result-topic">{subject.charAt(0).toUpperCase() + subject.slice(1)}{mode === 'past-paper' ? ' · Past paper' : topic ? ` · ${topic.title}` : ' practice session'}</p>
+                                        </div>
+                                        <Trophy className={`ai-result-trophy${result.won ? '' : ' ai-result-trophy-muted'}`} />
+                                    </div>
+                                    <div className="ai-score-layout">
+                                        <div className="ai-score-ring" style={{ ['--score' as string]: `${result.accuracy}%` }} role="img" aria-label={`Score ${result.accuracy} percent`}>
+                                            <div className="ai-score-ring-inner"><strong>{result.accuracy}%</strong><span>score</span></div>
+                                        </div>
+                                        <div className="ai-score-copy">
+                                            <strong>{result.score} of {result.total} correct</strong>
+                                            <span>{result.won ? 'Your answers are saved and ready to review.' : 'Your answers are saved. Every mistake is a clue.'}</span>
+                                        </div>
+                                    </div>
+                                    <div className="ai-result-stats" aria-label="Quiz performance">
+                                        <div><strong>{result.score}</strong><span>Correct</span></div>
+                                        <div><strong>{mistakes.length}</strong><span>To review</span></div>
+                                        <div><strong>{result.xpEarned}</strong><span>XP earned</span></div>
+                                    </div>
+                                    <div className="ai-result-actions">
+                                        <button className="ai-result-primary" type="button" onClick={() => setReview(true)}><BookOpen className="size-5" /> Review mistakes</button>
+                                        <button className="ai-result-secondary" type="button" onClick={restart}>Play again</button>
+                                        <div className="ai-result-utility-actions">
+                                            <button className="ai-result-utility-button" type="button" onClick={share}><Share2 className="size-4" /> <span>Share result</span></button>
+                                            <button className="ai-result-utility-button" type="button" onClick={() => location.assign(backHref)}><ArrowLeft className="size-4" /> <span>{backLabel}</span></button>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </dialog>
+                )}
+
+                {exitWarning && (
+                    <div className="out-of-hearts-screen" role="presentation">
+                        <div className="ooh-card" role="alertdialog" aria-modal="true">
+                            <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
+                            <h2>Leave this quiz?</h2>
+                            <p>Your progress in this quiz will be lost.</p>
+                            <p className="ooh-sub">Wrong answers you already made have used hearts. Hearts refill one at a time every 30 minutes.</p>
+                            <button className="btn-3d btn-blue" onClick={() => setExitWarning(false)}>Continue Quiz</button>
+                            <button className="ooh-back" onClick={() => location.assign(backHref)}>Exit Quiz</button>
+                        </div>
+                    </div>
+                )}
+
+                {startHearts.current <= 0 && !result && (
+                    <div className="out-of-hearts-screen">
+                        <div className="ooh-card">
+                            <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
+                            <h2>You're out of hearts!</h2>
+                            <p>Hearts are refilling...</p>
+                            <p className="ooh-sub">Wait for a refill (1 heart every 30 min) or go Pro for unlimited hearts. In this demo you can refill from the Home tab.</p>
+                            <a className="btn-3d btn-blue" href="/learn">Refill on Home</a>
+                            <button className="ooh-back" onClick={() => location.assign(backHref)}><ArrowLeft className="size-4" /> {backLabel}</button>
+                        </div>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

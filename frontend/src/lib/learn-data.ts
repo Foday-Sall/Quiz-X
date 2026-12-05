@@ -95,6 +95,8 @@ function seed(): LearnState {
             { id: 'a1', subject: 'english', title: 'Parts of Speech', mode: 'topic', score: 8, totalQuestions: 10, completedAt: ago(3) },
             { id: 'a2', subject: 'maths', title: topicsFor('maths')[0]?.title ?? 'Maths', mode: 'topic', score: 7, totalQuestions: 10, completedAt: ago(26) },
             { id: 'a3', subject: 'science', title: 'Past paper 2016', mode: 'past-paper', score: 4, totalQuestions: 10, completedAt: ago(50) },
+            { id: 'a4', subject: 'english', title: 'Past paper 2018', mode: 'past-paper', score: 31, totalQuestions: 50, completedAt: ago(75) },
+            { id: 'a5', subject: 'maths', title: 'Past paper 2015', mode: 'past-paper', score: 22, totalQuestions: 40, completedAt: ago(100) },
         ],
     };
 }
@@ -168,15 +170,32 @@ export function greeting(): string {
 
 // ---------- league ----------
 
-const NAMES = ['Awa Jallow', 'Lamin Ceesay', 'Fatou Bah', 'Ousman Sowe', 'Isatou Njie', 'Modou Touray', 'Mariama Darboe', 'Ebrima Camara', 'Binta Sanneh', 'Alieu Jobe'];
+const NAMES = ['awa_j', 'lamin.c', 'fatou_bah', 'ousman', 'isatou_n', 'modou_t', 'mariama', 'ebrima_c', 'binta_s', 'alieu_j', 'kaddy', 'saikou'];
 
-export function leaderboard(s: LearnState, period: 'week' | 'all') {
-    const mult = period === 'all' ? 6 : 1;
+export interface LeagueEntry { userId: string; username: string; totalXp: number; rank: number }
+
+export function leaderboard(s: LearnState) {
     const me = currentUser();
-    const others = NAMES.map((name, i) => ({ name, xp: (620 - i * 55) * mult, me: false }));
-    const rows = [...others, { name: me?.name ?? 'You', xp: period === 'all' ? s.xp : Math.min(s.xp, 400), me: true }];
-    return rows.sort((a, b) => b.xp - a.xp).map((r, i) => ({ ...r, rank: i + 1 }));
+    const rows = NAMES.map((n, i) => ({ userId: n, username: n, totalXp: 1480 - i * 115 }));
+    rows.push({ userId: 'me', username: s.username || (me?.name ?? 'you').split(' ')[0].toLowerCase(), totalXp: s.xp });
+    const ranked: LeagueEntry[] = rows.sort((a, b) => b.totalXp - a.totalXp).map((r, i) => ({ ...r, rank: i + 1 }));
+    return { top: ranked.slice(0, 10), myRank: ranked.find((r) => r.userId === 'me')!.rank };
 }
+
+export function avatarColor(seed: string): string {
+    const palette = ['#ff9600', '#1cb0f6', '#ce82ff', '#58cc02', '#ff4b4b', '#ffc800', '#ff6d43'];
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    return palette[hash % palette.length];
+}
+
+export const initialOf = (name: string) => (name?.trim()?.[0] || '?').toUpperCase();
+
+export const DEMO_FLASHCARDS = [
+    { id: 'f1', subject: 'science', term: 'Photosynthesis', explanation: 'Green plants use light energy, carbon dioxide and water to make glucose and oxygen in their chloroplasts.', topic: 'Plant nutrition', createdAt: new Date(Date.now() - 2 * 86400_000).toISOString() },
+    { id: 'f2', subject: 'maths', term: 'Pythagoras’ theorem', explanation: 'In a right-angled triangle, a² + b² = c², where c is the hypotenuse.', topic: 'Geometry', createdAt: new Date(Date.now() - 4 * 86400_000).toISOString() },
+    { id: 'f3', subject: 'english', term: 'Adverb', explanation: 'A word that describes a verb, adjective or another adverb — e.g. quickly, very, often.', topic: 'Parts of speech', createdAt: new Date(Date.now() - 6 * 86400_000).toISOString() },
+];
 
 // ---------- questions ----------
 
