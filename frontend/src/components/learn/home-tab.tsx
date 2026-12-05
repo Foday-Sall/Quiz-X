@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, FileText } from 'lucide-react';
-import { HeartMascot } from '@/components/learn/heart-mascot';
+import { FurMascot } from '@/components/learn/fur-mascot';
 import { Scope } from '@/components/learn/section-scope';
 import { Button } from '@/components/ui/button';
 import { subjectInfo, SUBJECTS } from '@/data/subjects';
@@ -34,7 +34,15 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
 
                 <div className="flex flex-col gap-3 rounded-2xl border border-[#e8e1da] bg-white p-4 shadow-[0_10px_28px_rgba(50,35,25,0.08)] md:flex-row md:items-center md:gap-4 md:p-5">
                     <div className="shrink-0">
-                        <HeartMascot />
+                        <FurMascot
+                            color="#ff3e00"
+                            shape="heart"
+                            fluff={1}
+                            density={1.4}
+                            mess={0.3}
+                            seed={7}
+                            className="h-20 w-20 md:h-24 md:w-24"
+                        />
                     </div>
                     <div className="min-w-0 flex-1">
                         <span className="mb-1 inline-block rounded-full bg-[#e7f7ef] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#28765b]">
