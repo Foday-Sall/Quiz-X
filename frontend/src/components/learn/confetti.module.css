@@ -33,3 +33,9 @@
         animation: none;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .confettiPiece {
+        animation: none;
+    }
+}

@@ -1,5 +1,5 @@
 import { FileText, Flame, Heart, Home, LogOut, Star, Trophy, User } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HomeTab } from '@/components/learn/home-tab';
 import { LeagueTab } from '@/components/learn/league-tab';
 import { ProfileTab } from '@/components/learn/profile-tab';
@@ -7,7 +7,7 @@ import { QuizTab } from '@/components/learn/quiz-tab';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
-import { type LearnState, loadState, refillHearts, saveState } from '@/lib/progress';
+import { type LearnState, loadState, nextHeartInSeconds, saveState } from '@/lib/progress';
 import '@/styles/app.css';
 import styles from './learn-page.module.css';
 
@@ -27,6 +27,16 @@ export default function LearnPage() {
     const [state, setState] = useState<LearnState>(loadState);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showHeartsModal, setShowHeartsModal] = useState(false);
+    const [refillSeconds, setRefillSeconds] = useState(0);
+
+    // While the out-of-hearts pop-up is open, count down to the next free heart.
+    useEffect(() => {
+        if (!showHeartsModal) return;
+        const tick = () => setRefillSeconds(nextHeartInSeconds(loadState()));
+        tick();
+        const id = setInterval(tick, 1000);
+        return () => clearInterval(id);
+    }, [showHeartsModal]);
     usePageMeta('Learn - Quiz Gm', 'Practise WASSCE and GABECE questions, track your progress and climb the league.');
 
     if (!user) {
@@ -169,18 +179,15 @@ export default function LearnPage() {
                             </div>
                             <h2 className="mb-1 text-xl font-extrabold text-[#050505]">You're out of hearts!</h2>
                             <p className="mb-4 text-sm text-gray-500">
-                                Get unlimited hearts with <strong>Quiz GM Pro</strong> — or wait for a free heart to refill.
+                                Wait for a free heart to refill. One heart comes back every 30 minutes.
                             </p>
+                            <div className="mb-4 rounded-xl border-2 border-[#050505] bg-[#f5f5f0] p-3">
+                                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#4a4a4a]">Next heart in</p>
+                                <p className="text-2xl font-extrabold tabular-nums text-[#ff3e00]">
+                                    {Math.floor(refillSeconds / 60)}:{String(refillSeconds % 60).padStart(2, '0')}
+                                </p>
+                            </div>
                             <div className="flex flex-col gap-2">
-                                <button
-                                    onClick={() => {
-                                        setState(refillHearts());
-                                        setShowHeartsModal(false);
-                                    }}
-                                    className="w-full rounded-xl bg-[#ff3e00] px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider text-white transition-colors hover:bg-[#ff6d43]"
-                                >
-                                    ⭐ Refill hearts (demo)
-                                </button>
                                 <button
                                     onClick={() => setShowHeartsModal(false)}
                                     className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"

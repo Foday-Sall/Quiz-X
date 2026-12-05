@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { currentUser } from '@/lib/auth';
 import { avatarColor, initialOf } from '@/lib/format';
 import { leaderboard } from '@/lib/league';
 import { type LearnState } from '@/lib/progress';
@@ -7,6 +9,19 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
     const quizzesCompleted = state.attempts.length;
     const unlocked = quizzesCompleted >= 5;
     const { top, myRank } = leaderboard(state);
+
+    // Like the original, play the win sound when your rank has gone up since you last looked.
+    useEffect(() => {
+        if (!unlocked) return;
+        const key = `qx-league-rank:${currentUser()?.email ?? 'guest'}`;
+        const previous = Number(localStorage.getItem(key)) || 0;
+        if (previous && myRank < previous) {
+            const audio = new Audio('/quiz/sounds/win.mp3');
+            audio.volume = 0.45;
+            audio.play().catch(() => undefined);
+        }
+        localStorage.setItem(key, String(myRank));
+    }, [unlocked, myRank]);
     const topThree = top.slice(0, 3);
     const remaining = top.slice(3, 10);
     const inTopTen = top.some((e) => e.userId === 'me');

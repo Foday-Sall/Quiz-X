@@ -1,16 +1,120 @@
-/** /learn/:subject/quiz — the quiz game: progress dots, skip and 50/50 lifelines, hearts and the result screen. */
+/**
+ * /learn/:subject/quiz — the quiz game.
+ *
+ * Rules: starting a quiz uses one heart and every wrong answer uses another; at 0 hearts the
+ * quiz ends. Two skip and two 50/50 lifelines per quiz. Three, six and ten correct answers in
+ * a row show a badge toast with a streak sound. Passing (60%+) plays the win sound with confetti,
+ * and the first quiz of a new day shows the day-streak screen. Leaving mid-quiz keeps your
+ * progress, which is restored next time you open the same quiz.
+ */
 import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Trophy, Volume2, VolumeX, X } from 'lucide-react';
-import { useState } from 'react';
-import { Confetti } from '@/components/learn/confetti';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { questionsFor } from '@/data/questions';
+import { Confetti } from '@/components/learn/confetti';
+import { StreakScreen } from '@/components/learn/streak-screen';
+import { type Question, questionsFor } from '@/data/questions';
 import { findTopic } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { pctOf } from '@/lib/format';
-import { loadState, recordAttempt } from '@/lib/progress';
+import { loadState, nextHeartInSeconds, recordAttempt, spendHeart } from '@/lib/progress';
+import { isMuted, playSound, preloadSounds, setMuted } from '@/lib/sounds';
 import '@/styles/app.css';
 import styles from './quiz-page.module.css';
+
+const QUESTION_COUNT = 8;
+const PASS_PERCENT = 60;
+const PROG_PAGE_SIZE = 10;
+const BADGES_KEY = 'quizgm-earned-badges';
+
+type Answers = (number | undefined)[];
+
+interface Draft {
+    questions: Question[];
+    index: number;
+    selected: Answers;
+    hearts: number;
+    wild: { skip: number; half: number };
+    savedAt: number;
+}
+
+interface Result {
+    score: number;
+    total: number;
+    accuracy: number;
+    xpEarned: number;
+    passed: boolean;
+}
+
+interface Engagement {
+    title: string;
+    message: string;
+    badge: string;
+}
+
+const draftKey = (subject: string, quizId: string) => `qx-quiz-draft:${currentUser()?.email ?? 'guest'}:${subject}:${quizId}`;
+
+function readDraft(key: string): Draft | null {
+    try {
+        return JSON.parse(localStorage.getItem(key) ?? 'null') as Draft | null;
+    } catch {
+        return null;
+    }
+}
+
+function streakTitle(streak: number) {
+    const titles =
+        streak === 3
+            ? ['Master streak!', 'Nice run!', 'Three in a row!']
+            : streak === 6
+              ? ['On fire!', 'Brilliant run!', 'Six straight!']
+              : ['Legendary run!', 'Quiz champion!', 'Ten straight!'];
+    return titles[Math.floor(Math.random() * titles.length)];
+}
+
+function awardBadge(badge: string) {
+    try {
+        const earned = JSON.parse(localStorage.getItem(BADGES_KEY) ?? '[]') as string[];
+        if (!earned.includes(badge)) localStorage.setItem(BADGES_KEY, JSON.stringify([...earned, badge]));
+    } catch {
+        localStorage.setItem(BADGES_KEY, JSON.stringify([badge]));
+    }
+}
+
+function formatCountdown(seconds: number) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+// React StrictMode runs state initialisers twice in development. Remember this page load's start,
+// so the second run reuses it instead of spending another heart.
+const startedThisLoad = new Map<string, ReturnType<typeof startFresh>>();
+
+/** Restores an unfinished quiz, or starts a new one (which uses a heart). */
+function startOrResume(key: string, subject: string) {
+    const cached = startedThisLoad.get(key);
+    if (cached) return cached;
+    const value = startFresh(key, subject);
+    startedThisLoad.set(key, value);
+    return value;
+}
+
+function startFresh(key: string, subject: string) {
+    const draft = readDraft(key);
+    if (draft && draft.questions.length) return { draft, resumed: true, outOfHearts: false };
+    if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true };
+    const fresh: Draft = {
+        questions: questionsFor(subject, QUESTION_COUNT),
+        index: 0,
+        selected: [],
+        hearts: spendHeart(),
+        wild: { skip: 2, half: 2 },
+        savedAt: Date.now(),
+    };
+    localStorage.setItem(key, JSON.stringify(fresh));
+    return { draft: fresh, resumed: false, outOfHearts: false };
+}
 
 export default function QuizPage() {
     const { subject = '' } = useParams();
@@ -21,101 +125,196 @@ export default function QuizPage() {
     const backHref = topic ? `/learn/${subject}?from=${fromTab}` : `/learn?tab=${fromTab}`;
     const backLabel = topic ? 'Back to topics' : 'Back to Learn';
     const title = topic?.title ?? (mode === 'past-paper' ? 'Past paper' : 'Practice');
-
-    const [round, setRound] = useState(0);
-    const [questions, setQuestions] = useState(() => questionsFor(subject, 8));
-    const [startHearts, setStartHearts] = useState(() => loadState().hearts);
-    const [hearts, setHearts] = useState(startHearts);
-    const [index, setIndex] = useState(0);
-    const [selected, setSelected] = useState<(number | undefined)[]>([]);
-    const [hidden, setHidden] = useState<Set<number>>(new Set());
-    const [wild, setWild] = useState({ skip: 1, half: 1 });
-    const [muted, setMuted] = useState(false);
-    const [result, setResult] = useState<{ score: number; total: number; accuracy: number; xpEarned: number; won: boolean } | null>(null);
-    const [review, setReview] = useState(false);
-    const [exitWarning, setExitWarning] = useState(false);
+    const key = draftKey(subject, topic?.id ?? mode);
     usePageMeta(`${title} - Quiz Gm`, 'Quiz Gm practice quiz');
 
-    if (!currentUser()) {
-        location.replace('/login');
-        return null;
-    }
+    const [start] = useState(() => startOrResume(key, subject));
+    const [questions, setQuestions] = useState<Question[]>(start.draft?.questions ?? []);
+    const [index, setIndex] = useState(start.draft?.index ?? 0);
+    const [selected, setSelected] = useState<Answers>(start.draft?.selected ?? []);
+    const [hearts, setHearts] = useState(start.draft?.hearts ?? 0);
+    const [wild, setWild] = useState(start.draft?.wild ?? { skip: 2, half: 2 });
+    const [hidden, setHidden] = useState<Set<number>>(new Set());
+    const [outOfHearts, setOutOfHearts] = useState(start.outOfHearts);
+    const [resumeNotice, setResumeNotice] = useState(start.resumed);
+    const [muted, setMutedState] = useState(isMuted);
+    const [streakRun, setStreakRun] = useState(0);
+    const [engagement, setEngagement] = useState<Engagement | null>(null);
+    const [result, setResult] = useState<Result | null>(null);
+    const [showStreak, setShowStreak] = useState(false);
+    const [streakValue, setStreakValue] = useState(0);
+    const [confetti, setConfetti] = useState(false);
+    const [review, setReview] = useState(false);
+    const [exitWarning, setExitWarning] = useState(false);
+    const [shareToast, setShareToast] = useState(false);
+    const [countdown, setCountdown] = useState(() => nextHeartInSeconds(loadState()));
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    const later = (fn: () => void, ms: number) => {
+        timers.current.push(setTimeout(fn, ms));
+    };
+
+    useEffect(() => {
+        preloadSounds();
+        const pending = timers.current;
+        return () => pending.forEach(clearTimeout);
+    }, []);
+
+    // Keep the in-progress quiz saved, so leaving and coming back resumes it.
+    useEffect(() => {
+        if (result || outOfHearts || !questions.length) return;
+        const draft: Draft = { questions, index, selected, hearts, wild, savedAt: Date.now() };
+        localStorage.setItem(key, JSON.stringify(draft));
+    }, [key, questions, index, selected, hearts, wild, result, outOfHearts]);
+
+    // Out-of-hearts countdown to the next refilled heart.
+    useEffect(() => {
+        if (!outOfHearts) return;
+        const id = setInterval(() => setCountdown(nextHeartInSeconds(loadState())), 1000);
+        return () => clearInterval(id);
+    }, [outOfHearts]);
+
+    if (!currentUser()) return null;
 
     const q = questions[index];
     const answered = selected[index] !== undefined;
+    const gameOver = result !== null;
 
-    const endGame = (answers: (number | undefined)[]) => {
+    const endGame = (answers: Answers) => {
         const score = questions.reduce((n, qq, i) => n + (answers[i] === qq.answer ? 1 : 0), 0);
         const accuracy = pctOf(score, questions.length);
-        recordAttempt({ subject, topicId: topic?.id, title, mode, score, totalQuestions: questions.length });
-        setResult({ score, total: questions.length, accuracy, xpEarned: score * 10, won: accuracy >= 60 });
+        const passed = accuracy >= PASS_PERCENT;
+        const saved = recordAttempt({ subject, topicId: topic?.id, title, mode, score, totalQuestions: questions.length });
+        localStorage.removeItem(key);
+        setResult({ score, total: questions.length, accuracy, xpEarned: score * 10, passed });
+        setStreakValue(saved.state.streak);
+        if (saved.streakIncreased) setShowStreak(true);
+        if (passed) {
+            playSound('win', 0.4);
+            setConfetti(true);
+            later(() => setConfetti(false), 4000);
+        }
     };
 
-    const advance = (answers: (number | undefined)[], heartsLeft: number) => {
-        if (heartsLeft <= 0 || index + 1 >= questions.length) return endGame(answers);
-        setIndex(index + 1);
-        setHidden(new Set());
+    const goNext = (answers: Answers, delay: number) => {
+        later(() => {
+            if (index + 1 >= questions.length) return endGame(answers);
+            setIndex(index + 1);
+            setHidden(new Set());
+        }, delay);
+    };
+
+    const showEngagement = (run: number) => {
+        const badge = `streak-${run}`;
+        setEngagement({ title: streakTitle(run), message: `${run} correct answers in a row.`, badge });
+        awardBadge(badge);
+        later(() => setEngagement(null), 3200);
+        // The correct-answer sound plays first; the streak sound is layered on top.
+        later(
+            () =>
+                playSound(
+                    run === 3 ? 'streak3' : run === 6 ? 'streak6' : 'streak10',
+                    run === 10 ? 0.34 : 0.28,
+                    0.96 + Math.random() * 0.08,
+                ),
+            140,
+        );
     };
 
     const select = (idx: number) => {
-        if (answered || result) return;
+        if (answered || gameOver) return;
         const answers = [...selected];
         answers[index] = idx;
         setSelected(answers);
-        const left = idx === q.answer ? hearts : hearts - 1;
-        if (idx !== q.answer) setHearts(left);
-        setTimeout(() => advance(answers, left), idx === q.answer ? 1000 : 1200);
+        if (idx === q.answer) {
+            const run = streakRun + 1;
+            setStreakRun(run);
+            playSound('correct');
+            if (run === 3 || run === 6 || run === 10) showEngagement(run);
+            goNext(answers, 1000);
+        } else {
+            setStreakRun(0);
+            const left = spendHeart();
+            setHearts(left);
+            playSound('wrong');
+            if (left <= 0) later(() => endGame(answers), 1200);
+            else goNext(answers, 1200);
+        }
     };
 
     const useSkip = () => {
-        if (wild.skip < 1 || answered) return;
+        if (wild.skip < 1 || answered || gameOver) return;
         setWild({ ...wild, skip: wild.skip - 1 });
+        playSound('correct');
         const answers = [...selected];
         answers[index] = q.answer; // a skip is a free pass: it counts as correct
         setSelected(answers);
-        advance(answers, hearts);
+        goNext(answers, 1000);
     };
 
     const useHalf = () => {
-        if (wild.half < 1 || answered) return;
+        if (wild.half < 1 || answered || gameOver) return;
         setWild({ ...wild, half: wild.half - 1 });
-        const wrong = q.options
-            .map((_, i) => i)
-            .filter((i) => i !== q.answer)
-            .sort(() => Math.random() - 0.5);
-        setHidden(new Set(wrong.slice(0, 2)));
+        playSound('pop');
+        const wrong = q.options.map((_, i) => i).filter((i) => i !== q.answer && !hidden.has(i));
+        for (let i = wrong.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [wrong[i], wrong[j]] = [wrong[j], wrong[i]];
+        }
+        setHidden(new Set([...hidden, ...wrong.slice(0, 2)]));
     };
 
     const restart = () => {
-        const heartsNow = loadState().hearts;
-        setStartHearts(heartsNow);
-        setHearts(heartsNow);
-        setQuestions(questionsFor(subject, 8));
-        setRound(round + 1);
+        if (loadState().hearts <= 0) {
+            setResult(null);
+            setCountdown(nextHeartInSeconds(loadState()));
+            setOutOfHearts(true);
+            return;
+        }
+        setQuestions(questionsFor(subject, QUESTION_COUNT));
+        setHearts(spendHeart());
         setIndex(0);
         setSelected([]);
         setHidden(new Set());
-        setWild({ skip: 1, half: 1 });
+        setWild({ skip: 2, half: 2 });
+        setStreakRun(0);
+        setEngagement(null);
         setResult(null);
         setReview(false);
     };
 
+    const toggleSound = () => {
+        setMuted(!muted);
+        setMutedState(!muted);
+    };
+
     const share = async () => {
-        const text = `I scored ${result?.accuracy}% on Quiz Gm (${subject})!`;
+        const score = result ? `${result.score}/${result.total} (${result.accuracy}%)` : 'a great';
+        const subjectName = subject.charAt(0).toUpperCase() + subject.slice(1);
+        const text = `I scored ${score} on ${subjectName} Quiz on Quiz GM! Can you beat me?`;
         try {
-            if (navigator.share) await navigator.share({ text, url: location.origin });
-            else await navigator.clipboard.writeText(`${text} ${location.origin}`);
+            if (navigator.share) {
+                await navigator.share({ title: 'My Quiz GM result', text, url: location.href });
+            } else {
+                await navigator.clipboard.writeText(`${text} Play here: ${location.href}`);
+                setShareToast(true);
+                later(() => setShareToast(false), 2500);
+            }
         } catch {
-            /* cancelled */
+            /* share sheet dismissed */
         }
     };
 
-    const requestGoBack = () => (selected.some((a) => a !== undefined) && !result ? setExitWarning(true) : location.assign(backHref));
+    const goBack = () => location.replace(backHref);
+    const requestGoBack = () => (gameOver || outOfHearts ? goBack() : setExitWarning(true));
+
     const answerState = (idx: number) => (!answered ? '' : idx === q.answer ? 'correct' : idx === selected[index] ? 'wrong' : '');
     const mistakes = questions
         .map((qq, i) => ({ question: qq, index: i, selectedIndex: selected[i] }))
         .filter((m) => m.selectedIndex !== undefined && m.selectedIndex !== m.question.answer);
-    const progPercent = (index / Math.max(1, questions.length - 1)) * 100;
+    const pageStart = Math.floor(index / PROG_PAGE_SIZE) * PROG_PAGE_SIZE;
+    const pageEnd = Math.min(pageStart + PROG_PAGE_SIZE, questions.length);
+    const progPercent = pageEnd > pageStart ? Math.round(((index - pageStart + 1) / (pageEnd - pageStart)) * 100) : 0;
 
     return (
         <div className={`${styles.root} contents`}>
@@ -133,7 +332,7 @@ export default function QuizPage() {
                                 <button
                                     className={`${styles.gameLifelineBtn} ${wild.skip > 0 && !answered ? styles.active : ''}`}
                                     onClick={useSkip}
-                                    disabled={wild.skip < 1 || answered || !!result}
+                                    disabled={wild.skip < 1 || answered || gameOver}
                                     aria-label="Skip lifeline"
                                 >
                                     <SkipForward className="size-5" />
@@ -144,7 +343,7 @@ export default function QuizPage() {
                                 <button
                                     className={`${styles.gameLifelineBtn} ${wild.half > 0 && !answered ? styles.active : ''}`}
                                     onClick={useHalf}
-                                    disabled={wild.half < 1 || answered || !!result}
+                                    disabled={wild.half < 1 || answered || gameOver}
                                     aria-label="50/50 lifeline"
                                 >
                                     <span>50</span>
@@ -160,60 +359,92 @@ export default function QuizPage() {
                         </div>
                     </div>
 
-                    {startHearts > 0 && q && (
-                        <div className={`${styles.gameMainContent} ${mode === 'past-paper' ? 'past-paper-quiz' : ''}`}>
-                            <div className={styles.gameProgWrap}>
-                                <div className={styles.gameProgBar}>
-                                    <div className={styles.gameProgLine} style={{ ['--progress-width' as string]: `${progPercent}%` }} />
-                                    {questions.map((qq, i) => (
-                                        <button
-                                            key={i}
-                                            className={`${styles.progNode} ${selected[i] !== undefined ? (selected[i] === qq.answer ? styles.correct : styles.wrong) : ''} ${i === index ? styles.current : ''}`}
-                                            disabled={i > index && selected[i] === undefined}
-                                        >
-                                            {i + 1}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className={styles.questionContentLayout}>
-                                <div className={styles.clozeQuestionColumn}>
-                                    <div className={styles.gameQBox}>
-                                        <div className={styles.questionText}>{q.q}</div>
+                    {!outOfHearts && q && (
+                        <>
+                            {resumeNotice && (
+                                <div className={styles.resumeNotice} role="status" aria-live="polite">
+                                    <div>
+                                        <strong>Progress restored</strong>
+                                        <span>Continue where you left off. Your quiz is still in progress.</span>
                                     </div>
-                                    <div key={`${round}-${index}`} className={styles.gameAnswersGrid}>
-                                        {q.options.map((option, idx) => {
-                                            const st = answerState(idx);
-                                            const isHidden = hidden.has(idx);
+                                    <button
+                                        type="button"
+                                        aria-label="Dismiss progress restored message"
+                                        onClick={() => setResumeNotice(false)}
+                                    >
+                                        Got it
+                                    </button>
+                                </div>
+                            )}
+                            <div className={styles.gameMainContent}>
+                                <div className={styles.gameProgWrap}>
+                                    {questions.length > PROG_PAGE_SIZE && (
+                                        <div className={styles.gameProgHeader}>
+                                            <div className={styles.gameProgRangeLabel}>
+                                                Questions {pageStart + 1}–{pageEnd} of {questions.length}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className={styles.gameProgBar}>
+                                        <div
+                                            className={styles.gameProgLine}
+                                            style={{ '--progress-width': `${progPercent}%` } as CSSProperties}
+                                        />
+                                        {questions.slice(pageStart, pageEnd).map((qq, k) => {
+                                            const i = pageStart + k;
+                                            const state =
+                                                selected[i] === undefined ? '' : selected[i] === qq.answer ? styles.correct : styles.wrong;
                                             return (
                                                 <button
-                                                    key={idx}
-                                                    className={`${styles.answerBtn} ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight}` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate}` : ''}`}
-                                                    disabled={answered || isHidden}
-                                                    onClick={() => select(idx)}
-                                                    aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
+                                                    key={i}
+                                                    className={`${styles.progNode} ${state} ${i === index ? styles.current : ''}`}
+                                                    disabled={i > index && selected[i] === undefined}
                                                 >
-                                                    <span className={styles.answerCircle} aria-hidden="true" />
-                                                    <span className={styles.answerText}>{option}</span>
+                                                    {i + 1}
                                                 </button>
                                             );
                                         })}
                                     </div>
                                 </div>
+                                <div className={styles.questionContentLayout}>
+                                    <div className={styles.clozeQuestionColumn}>
+                                        <div className={styles.gameQBox}>
+                                            <div className={styles.questionText}>{q.q}</div>
+                                        </div>
+                                        <div key={`${questions[0]?.q}-${index}`} className={styles.gameAnswersGrid}>
+                                            {q.options.map((option, idx) => {
+                                                const st = answerState(idx);
+                                                const isHidden = hidden.has(idx);
+                                                return (
+                                                    <button
+                                                        key={idx}
+                                                        className={`${styles.answerBtn} ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight}` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate}` : ''}`}
+                                                        disabled={answered || isHidden}
+                                                        onClick={() => select(idx)}
+                                                        aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
+                                                    >
+                                                        <span className={styles.answerCircle} aria-hidden="true" />
+                                                        <span className={styles.answerText}>{option}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
+                        </>
                     )}
 
                     <div className={styles.gameBottomRight}>
-                        <button className={styles.gameBtnSquare} onClick={() => setMuted(!muted)} aria-label="Sound">
+                        <button className={styles.gameBtnSquare} onClick={toggleSound} aria-label="Sound">
                             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
                         </button>
                     </div>
                 </div>
 
-                {result?.won && <Confetti />}
+                {confetti && <Confetti />}
 
-                {result && (
+                {result && !showStreak && (
                     <dialog open className={styles.goModal}>
                         <div className={`${styles.goModalContent} ${styles.aiResultContent}`}>
                             {review ? (
@@ -274,22 +505,18 @@ export default function QuizPage() {
                                     <div className={styles.aiResultHeading}>
                                         <div>
                                             <span className={styles.aiResultKicker}>QUIZ COMPLETE</span>
-                                            <h2 className={styles.aiResultTitle}>{result.won ? 'Nice work' : 'Keep going'}</h2>
+                                            <h2 className={styles.aiResultTitle}>{result.passed ? 'Nice work' : 'Keep going'}</h2>
                                             <p className={styles.aiResultTopic}>
                                                 {subject.charAt(0).toUpperCase() + subject.slice(1)}
-                                                {mode === 'past-paper'
-                                                    ? ' · Past paper'
-                                                    : topic
-                                                      ? ` · ${topic.title}`
-                                                      : ' practice session'}
+                                                {mode === 'past-paper' ? ' · Past paper' : ' practice session'}
                                             </p>
                                         </div>
-                                        <Trophy className={`${styles.aiResultTrophy}${result.won ? '' : styles.aiResultTrophyMuted}`} />
+                                        <Trophy className={`${styles.aiResultTrophy} ${result.passed ? '' : styles.aiResultTrophyMuted}`} />
                                     </div>
                                     <div className={styles.aiScoreLayout}>
                                         <div
                                             className={styles.aiScoreRing}
-                                            style={{ ['--score' as string]: `${result.accuracy}%` }}
+                                            style={{ '--score': `${result.accuracy}%` } as CSSProperties}
                                             role="img"
                                             aria-label={`Score ${result.accuracy} percent`}
                                         >
@@ -303,7 +530,7 @@ export default function QuizPage() {
                                                 {result.score} of {result.total} correct
                                             </strong>
                                             <span>
-                                                {result.won
+                                                {result.passed
                                                     ? 'Your answers are saved and ready to review.'
                                                     : 'Your answers are saved. Every mistake is a clue.'}
                                             </span>
@@ -331,13 +558,19 @@ export default function QuizPage() {
                                             Play again
                                         </button>
                                         <div className={styles.aiResultUtilityActions}>
-                                            <button className={styles.aiResultUtilityButton} type="button" onClick={share}>
+                                            <button
+                                                className={styles.aiResultUtilityButton}
+                                                type="button"
+                                                onClick={share}
+                                                aria-label="Share quiz result"
+                                            >
                                                 <Share2 className="size-4" /> <span>Share result</span>
                                             </button>
                                             <button
                                                 className={styles.aiResultUtilityButton}
                                                 type="button"
-                                                onClick={() => location.assign(backHref)}
+                                                onClick={goBack}
+                                                aria-label={backLabel}
                                             >
                                                 <ArrowLeft className="size-4" /> <span>{backLabel}</span>
                                             </button>
@@ -351,37 +584,57 @@ export default function QuizPage() {
 
                 {exitWarning && (
                     <div className={styles.outOfHeartsScreen} role="presentation">
-                        <div className={styles.oohCard} role="alertdialog" aria-modal="true">
+                        <div className={styles.oohCard} role="alertdialog" aria-modal="true" aria-labelledby="exit-warning-title">
                             <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
-                            <h2>Leave this quiz?</h2>
-                            <p>Your progress in this quiz will be lost.</p>
+                            <h2 id="exit-warning-title">Leave this quiz?</h2>
+                            <p>Your heart has already been used for this quiz.</p>
                             <p className={styles.oohSub}>
-                                Wrong answers you already made have used hearts. Hearts refill one at a time every 30 minutes.
+                                If you exit now, the heart will not be returned. Wrong answers can also use additional hearts. Hearts refill
+                                one at a time every 30 minutes.
                             </p>
                             <button className={`${styles.btn3d} ${styles.btnBlue}`} onClick={() => setExitWarning(false)}>
                                 Continue Quiz
                             </button>
-                            <button className={styles.oohBack} onClick={() => location.assign(backHref)}>
+                            <button className={styles.oohBack} onClick={goBack}>
                                 Exit Quiz
                             </button>
                         </div>
                     </div>
                 )}
 
-                {startHearts <= 0 && !result && (
+                {engagement && (
+                    <div className={`${styles.engagementToast} ${styles.engagementMaster}`} role="status" aria-live="polite">
+                        <div className={styles.engagementBadge} aria-hidden="true">
+                            ★
+                        </div>
+                        <div className={styles.engagementCopy}>
+                            <strong>{engagement.title}</strong>
+                            <span>{engagement.message}</span>
+                            <small>Badge earned: {engagement.badge.replace('streak-', '')} correct run</small>
+                        </div>
+                    </div>
+                )}
+
+                {showStreak && <StreakScreen streak={streakValue} onNext={() => setShowStreak(false)} />}
+
+                {shareToast && <div className={styles.shareToast}>Link copied!</div>}
+
+                {outOfHearts && (
                     <div className={styles.outOfHeartsScreen}>
                         <div className={styles.oohCard}>
                             <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
                             <h2>You're out of hearts!</h2>
-                            <p>Hearts are refilling...</p>
-                            <p className={styles.oohSub}>
-                                Wait for a refill (1 heart every 30 min) or go Pro for unlimited hearts. In this demo you can refill from
-                                the Home tab.
+                            <p>
+                                {countdown > 0 ? (
+                                    <>
+                                        Next heart in <strong>{formatCountdown(countdown)}</strong>
+                                    </>
+                                ) : (
+                                    'Hearts are refilling...'
+                                )}
                             </p>
-                            <a className={`${styles.btn3d} ${styles.btnBlue}`} href="/learn">
-                                Refill on Home
-                            </a>
-                            <button className={styles.oohBack} onClick={() => location.assign(backHref)}>
+                            <p className={styles.oohSub}>Wait for a refill (1 heart every 30 min).</p>
+                            <button className={styles.oohBack} onClick={goBack}>
                                 <ArrowLeft className="size-4" /> {backLabel}
                             </button>
                         </div>

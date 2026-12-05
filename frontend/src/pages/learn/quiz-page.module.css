@@ -13,7 +13,9 @@ body {
     background-color: #52dd74;
 }
 
+/* The original quiz page sets Nunito on <body>; the quiz screen and its pop-ups inherit it. */
 .root .quiz-game-screen {
+    font-family: 'Nunito', sans-serif;
     position: fixed;
     inset: 0;
     z-index: 1000;

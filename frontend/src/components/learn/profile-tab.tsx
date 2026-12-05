@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Camera, CheckCircle2, Crown, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Camera, CheckCircle2, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,6 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
         setSaveStatus('success');
         setStatusMsg('Profile updated');
     };
-    const perks = ['Unlimited hearts', 'Create AI quizzes', 'Generate flashcards', 'Chat with Zine', 'Weekly and monthly plans available'];
 
     return (
         <div className={`${styles.root} contents`}>
@@ -145,24 +144,6 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                                 </span>
                             </div>
                         </a>
-                        <div className="w-full overflow-hidden rounded-[12px] border-[3px] border-[#050505] shadow-[5px_5px_0_#050505]">
-                            <div className="flex items-center justify-center gap-2 border-b-[2px] border-[#050505] bg-gradient-to-r from-[#ffd700] to-[#ffb800] p-3">
-                                <Crown className="size-5 text-[#050505]" fill="#050505" />
-                                <span className="text-sm font-extrabold uppercase tracking-wider text-[#050505]">Upgrade to Pro</span>
-                            </div>
-                            <div className="bg-white p-3">
-                                <div className="mb-3 space-y-2">
-                                    {perks.map((p) => (
-                                        <div key={p} className="flex items-center gap-2 text-xs font-bold text-[#050505]">
-                                            <CheckCircle2 className="size-4 shrink-0 text-emerald-500" /> {p}
-                                        </div>
-                                    ))}
-                                </div>
-                                <Button className="h-auto w-full rounded-[8px] border-2 border-[#050505] bg-[#ff3e00] py-2.5 text-sm font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#050505] transition-all hover:translate-x-[-2px] hover:translate-y-[-2px] hover:bg-[#ff6d43] hover:shadow-[6px_6px_0_#050505] active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0_#050505]">
-                                    <Crown className="mr-2 size-4" /> Upgrade to Pro
-                                </Button>
-                            </div>
-                        </div>
                     </div>
 
                     <div className="rounded-[12px] border-[3px] border-[#050505] bg-white p-5 shadow-[5px_5px_0_#050505]">
