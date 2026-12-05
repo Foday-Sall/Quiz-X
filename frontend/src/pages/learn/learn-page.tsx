@@ -4,13 +4,12 @@ import { HomeTab } from '@/components/learn/home-tab';
 import { LeagueTab } from '@/components/learn/league-tab';
 import { ProfileTab } from '@/components/learn/profile-tab';
 import { QuizTab } from '@/components/learn/quiz-tab';
-import { Scope } from '@/components/learn/section-scope';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
 import { type LearnState, loadState, refillHearts, saveState } from '@/lib/progress';
 import '@/styles/app.css';
-import '@/styles/learn/index.css';
+import styles from './learn-page.module.css';
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 
@@ -53,7 +52,7 @@ export default function LearnPage() {
     const displayName = state.username ? `@${state.username}` : user.name;
 
     return (
-        <Scope name="shell">
+        <div className={`${styles.root} contents`}>
             <div className="min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
                 <div className="mx-auto max-w-[1200px] px-5 pb-[calc(96px+1.25rem)] max-sm:px-[14px] md:pb-28">
                     <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#eee6df] bg-[#fffcf8]/95 px-2 py-2 backdrop-blur-sm md:py-3">
@@ -63,24 +62,24 @@ export default function LearnPage() {
                         </div>
                         <div className="flex items-center gap-1 sm:gap-1.5 md:gap-3">
                             {state.streak > 0 && (
-                                <div className="top-stat top-stat-streak" title={`${state.streak} day streak`}>
-                                    <span className="top-stat-icon">
+                                <div className={`${styles.topStat} ${styles.topStatStreak}`} title={`${state.streak} day streak`}>
+                                    <span className={styles.topStatIcon}>
                                         <Flame className="size-4 md:size-[18px]" fill="currentColor" />
                                     </span>
-                                    <span className="top-stat-value">{state.streak}</span>
+                                    <span className={styles.topStatValue}>{state.streak}</span>
                                 </div>
                             )}
-                            <div className="top-stat top-stat-hearts" title={`${state.hearts} hearts`}>
-                                <span className="top-stat-icon">
+                            <div className={`${styles.topStat} ${styles.topStatHearts}`} title={`${state.hearts} hearts`}>
+                                <span className={styles.topStatIcon}>
                                     <Heart className="size-4 md:size-[18px]" fill="currentColor" />
                                 </span>
-                                <span className="top-stat-value">{state.hearts}</span>
+                                <span className={styles.topStatValue}>{state.hearts}</span>
                             </div>
-                            <div className="top-stat top-stat-xp" title={`${state.xp} XP`}>
-                                <span className="top-stat-icon">
+                            <div className={`${styles.topStat} ${styles.topStatXp}`} title={`${state.xp} XP`}>
+                                <span className={styles.topStatIcon}>
                                     <Star className="size-4 md:size-[18px]" fill="currentColor" />
                                 </span>
-                                <span className="top-stat-value">{state.xp}</span>
+                                <span className={styles.topStatValue}>{state.xp}</span>
                             </div>
                             <button
                                 onClick={() => setShowLogoutConfirm(true)}
@@ -102,7 +101,9 @@ export default function LearnPage() {
                     </main>
                 </div>
 
-                <nav className="bottom-nav fixed inset-x-0 bottom-0 z-[1000] border-t border-[#eee6df] bg-white/95 backdrop-blur-md md:inset-x-auto md:bottom-4 md:left-1/2 md:right-auto md:w-[min(600px,calc(100vw-32px))] md:-translate-x-1/2 md:rounded-t-2xl md:border-x md:border-[#eee6df] md:shadow-[0_8px_24px_rgba(50,35,25,0.08)]">
+                <nav
+                    className={`${styles.bottomNav} fixed inset-x-0 bottom-0 z-[1000] border-t border-[#eee6df] bg-white/95 backdrop-blur-md md:inset-x-auto md:bottom-4 md:left-1/2 md:right-auto md:w-[min(600px,calc(100vw-32px))] md:-translate-x-1/2 md:rounded-t-2xl md:border-x md:border-[#eee6df] md:shadow-[0_8px_24px_rgba(50,35,25,0.08)]`}
+                >
                     <div
                         className="flex items-center justify-around gap-1 px-2 py-2"
                         style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}
@@ -112,7 +113,7 @@ export default function LearnPage() {
                                 key={id}
                                 type="button"
                                 onClick={() => switchTab(id)}
-                                className={`nav-item ${tab === id ? 'active' : ''}`}
+                                className={`${styles.navItem} ${tab === id ? styles.active : ''}`}
                                 aria-pressed={tab === id}
                             >
                                 <Icon className="size-6" />
@@ -125,10 +126,10 @@ export default function LearnPage() {
                 {showLogoutConfirm && (
                     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true">
                         <div
-                            className="dialog-backdrop absolute inset-0 bg-black/40 backdrop-blur-sm"
+                            className={`${styles.dialogBackdrop} absolute inset-0 bg-black/40 backdrop-blur-sm`}
                             onClick={() => setShowLogoutConfirm(false)}
                         />
-                        <div className="dialog-card relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+                        <div className={`${styles.dialogCard} relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl`}>
                             <div className="mb-4 flex justify-center">
                                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
                                     <LogOut className="size-6 text-red-500" />
@@ -157,10 +158,10 @@ export default function LearnPage() {
                 {showHeartsModal && (
                     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true">
                         <div
-                            className="dialog-backdrop absolute inset-0 bg-black/50 backdrop-blur-sm"
+                            className={`${styles.dialogBackdrop} absolute inset-0 bg-black/50 backdrop-blur-sm`}
                             onClick={() => setShowHeartsModal(false)}
                         />
-                        <div className="dialog-card relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
+                        <div className={`${styles.dialogCard} relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl`}>
                             <div className="mb-3 flex justify-center">
                                 <div className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#050505] bg-[#fff0f0] shadow-[3px_3px_0_#050505]">
                                     <span className="text-3xl">❤️</span>
@@ -191,6 +192,6 @@ export default function LearnPage() {
                     </div>
                 )}
             </div>
-        </Scope>
+        </div>
     );
 }

@@ -10,7 +10,7 @@ import { currentUser } from '@/lib/auth';
 import { pctOf } from '@/lib/format';
 import { loadState, recordAttempt } from '@/lib/progress';
 import '@/styles/app.css';
-import '@/styles/learn/index.css';
+import styles from './quiz-page.module.css';
 
 export default function QuizPage() {
     const { subject = '' } = useParams();
@@ -118,57 +118,57 @@ export default function QuizPage() {
     const progPercent = (index / Math.max(1, questions.length - 1)) * 100;
 
     return (
-        <div className="learn-quiz-game contents">
-            <div className="quiz-game-screen theme-green">
-                <div className="game-bg-texture" />
-                <div className="game-ui-wrapper">
-                    <div className="game-top-left">
-                        <button className="game-btn-square" onClick={requestGoBack} aria-label="Back">
+        <div className={`${styles.root} contents`}>
+            <div className={`${styles.quizGameScreen} ${styles.themeGreen}`}>
+                <div className={styles.gameBgTexture} />
+                <div className={styles.gameUiWrapper}>
+                    <div className={styles.gameTopLeft}>
+                        <button className={styles.gameBtnSquare} onClick={requestGoBack} aria-label="Back">
                             <ArrowLeft className="size-5" />
                         </button>
                     </div>
-                    <div className="game-top-right">
-                        <div className="game-lifelines-box">
-                            <div className="game-lifeline-wrap">
+                    <div className={styles.gameTopRight}>
+                        <div className={styles.gameLifelinesBox}>
+                            <div className={styles.gameLifelineWrap}>
                                 <button
-                                    className={`game-lifeline-btn ${wild.skip > 0 && !answered ? 'active' : ''}`}
+                                    className={`${styles.gameLifelineBtn} ${wild.skip > 0 && !answered ? styles.active : ''}`}
                                     onClick={useSkip}
                                     disabled={wild.skip < 1 || answered || !!result}
                                     aria-label="Skip lifeline"
                                 >
                                     <SkipForward className="size-5" />
                                 </button>
-                                <span className="game-badge">x{wild.skip}</span>
+                                <span className={styles.gameBadge}>x{wild.skip}</span>
                             </div>
-                            <div className="game-lifeline-wrap">
+                            <div className={styles.gameLifelineWrap}>
                                 <button
-                                    className={`game-lifeline-btn ${wild.half > 0 && !answered ? 'active' : ''}`}
+                                    className={`${styles.gameLifelineBtn} ${wild.half > 0 && !answered ? styles.active : ''}`}
                                     onClick={useHalf}
                                     disabled={wild.half < 1 || answered || !!result}
                                     aria-label="50/50 lifeline"
                                 >
                                     <span>50</span>
                                 </button>
-                                <span className="game-badge">x{wild.half}</span>
+                                <span className={styles.gameBadge}>x{wild.half}</span>
                             </div>
-                            <div className="game-lifeline-wrap">
-                                <span className="game-lifeline-btn lives-display">
+                            <div className={styles.gameLifelineWrap}>
+                                <span className={`${styles.gameLifelineBtn} ${styles.livesDisplay}`}>
                                     <Heart className="size-6" />
                                 </span>
-                                <span className="game-badge">x{hearts}</span>
+                                <span className={styles.gameBadge}>x{hearts}</span>
                             </div>
                         </div>
                     </div>
 
                     {startHearts > 0 && q && (
-                        <div className={`game-main-content ${mode === 'past-paper' ? 'past-paper-quiz' : ''}`}>
-                            <div className="game-prog-wrap">
-                                <div className="game-prog-bar">
-                                    <div className="game-prog-line" style={{ ['--progress-width' as string]: `${progPercent}%` }} />
+                        <div className={`${styles.gameMainContent} ${mode === 'past-paper' ? 'past-paper-quiz' : ''}`}>
+                            <div className={styles.gameProgWrap}>
+                                <div className={styles.gameProgBar}>
+                                    <div className={styles.gameProgLine} style={{ ['--progress-width' as string]: `${progPercent}%` }} />
                                     {questions.map((qq, i) => (
                                         <button
                                             key={i}
-                                            className={`prog-node ${selected[i] !== undefined ? (selected[i] === qq.answer ? 'correct' : 'wrong') : ''} ${i === index ? 'current' : ''}`}
+                                            className={`${styles.progNode} ${selected[i] !== undefined ? (selected[i] === qq.answer ? styles.correct : styles.wrong) : ''} ${i === index ? styles.current : ''}`}
                                             disabled={i > index && selected[i] === undefined}
                                         >
                                             {i + 1}
@@ -176,25 +176,25 @@ export default function QuizPage() {
                                     ))}
                                 </div>
                             </div>
-                            <div className="question-content-layout">
-                                <div className="cloze-question-column">
-                                    <div className="game-q-box">
-                                        <div className="question-text">{q.q}</div>
+                            <div className={styles.questionContentLayout}>
+                                <div className={styles.clozeQuestionColumn}>
+                                    <div className={styles.gameQBox}>
+                                        <div className={styles.questionText}>{q.q}</div>
                                     </div>
-                                    <div key={`${round}-${index}`} className="game-answers-grid">
+                                    <div key={`${round}-${index}`} className={styles.gameAnswersGrid}>
                                         {q.options.map((option, idx) => {
                                             const st = answerState(idx);
                                             const isHidden = hidden.has(idx);
                                             return (
                                                 <button
                                                     key={idx}
-                                                    className={`answer-btn ${st === 'correct' ? 'correct shake-left-right' : ''} ${st === 'wrong' || isHidden ? 'wrong vibrate' : ''}`}
+                                                    className={`${styles.answerBtn} ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight}` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate}` : ''}`}
                                                     disabled={answered || isHidden}
                                                     onClick={() => select(idx)}
                                                     aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
                                                 >
-                                                    <span className="answer-circle" aria-hidden="true" />
-                                                    <span className="answer-text">{option}</span>
+                                                    <span className={styles.answerCircle} aria-hidden="true" />
+                                                    <span className={styles.answerText}>{option}</span>
                                                 </button>
                                             );
                                         })}
@@ -204,8 +204,8 @@ export default function QuizPage() {
                         </div>
                     )}
 
-                    <div className="game-bottom-right">
-                        <button className="game-btn-square" onClick={() => setMuted(!muted)} aria-label="Sound">
+                    <div className={styles.gameBottomRight}>
+                        <button className={styles.gameBtnSquare} onClick={() => setMuted(!muted)} aria-label="Sound">
                             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
                         </button>
                     </div>
@@ -214,17 +214,17 @@ export default function QuizPage() {
                 {result?.won && <Confetti />}
 
                 {result && (
-                    <dialog open className="go-modal">
-                        <div className="go-modal-content ai-result-content">
+                    <dialog open className={styles.goModal}>
+                        <div className={`${styles.goModalContent} ${styles.aiResultContent}`}>
                             {review ? (
                                 <>
-                                    <div className="ai-result-heading">
+                                    <div className={styles.aiResultHeading}>
                                         <div>
-                                            <span className="ai-result-kicker">REVIEW MISTAKES</span>
-                                            <h2 className="ai-result-title">Learn from this round</h2>
+                                            <span className={styles.aiResultKicker}>REVIEW MISTAKES</span>
+                                            <h2 className={styles.aiResultTitle}>Learn from this round</h2>
                                         </div>
                                         <button
-                                            className="ai-result-close"
+                                            className={styles.aiResultClose}
                                             type="button"
                                             aria-label="Back to result summary"
                                             onClick={() => setReview(false)}
@@ -232,22 +232,22 @@ export default function QuizPage() {
                                             <X className="size-5" />
                                         </button>
                                     </div>
-                                    <p className="ai-result-review-intro">Here are the questions that need another look.</p>
-                                    <div className="ai-mistake-list">
+                                    <p className={styles.aiResultReviewIntro}>Here are the questions that need another look.</p>
+                                    <div className={styles.aiMistakeList}>
                                         {mistakes.length ? (
                                             mistakes.map((m) => (
-                                                <article key={m.index} className="ai-mistake-item">
-                                                    <div className="ai-mistake-number">{m.index + 1}</div>
-                                                    <div className="ai-mistake-body">
-                                                        <p className="ai-mistake-question">{m.question.q}</p>
-                                                        <div className="ai-answer-row ai-answer-wrong">
+                                                <article key={m.index} className={styles.aiMistakeItem}>
+                                                    <div className={styles.aiMistakeNumber}>{m.index + 1}</div>
+                                                    <div className={styles.aiMistakeBody}>
+                                                        <p className={styles.aiMistakeQuestion}>{m.question.q}</p>
+                                                        <div className={`${styles.aiAnswerRow} ${styles.aiAnswerWrong}`}>
                                                             <span>Your answer</span>
                                                             <strong>
                                                                 {String.fromCharCode(65 + m.selectedIndex!)}.{' '}
                                                                 {m.question.options[m.selectedIndex!]}
                                                             </strong>
                                                         </div>
-                                                        <div className="ai-answer-row ai-answer-correct">
+                                                        <div className={`${styles.aiAnswerRow} ${styles.aiAnswerCorrect}`}>
                                                             <span>Correct answer</span>
                                                             <strong>
                                                                 {String.fromCharCode(65 + m.question.answer)}.{' '}
@@ -258,24 +258,24 @@ export default function QuizPage() {
                                                 </article>
                                             ))
                                         ) : (
-                                            <div className="ai-no-mistakes">
+                                            <div className={styles.aiNoMistakes}>
                                                 <Trophy className="size-8" />
                                                 <strong>No incorrect answers to review.</strong>
                                                 <span>That was a clean round.</span>
                                             </div>
                                         )}
                                     </div>
-                                    <button className="ai-result-secondary" type="button" onClick={() => setReview(false)}>
+                                    <button className={styles.aiResultSecondary} type="button" onClick={() => setReview(false)}>
                                         Back to summary
                                     </button>
                                 </>
                             ) : (
                                 <>
-                                    <div className="ai-result-heading">
+                                    <div className={styles.aiResultHeading}>
                                         <div>
-                                            <span className="ai-result-kicker">QUIZ COMPLETE</span>
-                                            <h2 className="ai-result-title">{result.won ? 'Nice work' : 'Keep going'}</h2>
-                                            <p className="ai-result-topic">
+                                            <span className={styles.aiResultKicker}>QUIZ COMPLETE</span>
+                                            <h2 className={styles.aiResultTitle}>{result.won ? 'Nice work' : 'Keep going'}</h2>
+                                            <p className={styles.aiResultTopic}>
                                                 {subject.charAt(0).toUpperCase() + subject.slice(1)}
                                                 {mode === 'past-paper'
                                                     ? ' · Past paper'
@@ -284,21 +284,21 @@ export default function QuizPage() {
                                                       : ' practice session'}
                                             </p>
                                         </div>
-                                        <Trophy className={`ai-result-trophy${result.won ? '' : ' ai-result-trophy-muted'}`} />
+                                        <Trophy className={`${styles.aiResultTrophy}${result.won ? '' : styles.aiResultTrophyMuted}`} />
                                     </div>
-                                    <div className="ai-score-layout">
+                                    <div className={styles.aiScoreLayout}>
                                         <div
-                                            className="ai-score-ring"
+                                            className={styles.aiScoreRing}
                                             style={{ ['--score' as string]: `${result.accuracy}%` }}
                                             role="img"
                                             aria-label={`Score ${result.accuracy} percent`}
                                         >
-                                            <div className="ai-score-ring-inner">
+                                            <div className={styles.aiScoreRingInner}>
                                                 <strong>{result.accuracy}%</strong>
                                                 <span>score</span>
                                             </div>
                                         </div>
-                                        <div className="ai-score-copy">
+                                        <div className={styles.aiScoreCopy}>
                                             <strong>
                                                 {result.score} of {result.total} correct
                                             </strong>
@@ -309,7 +309,7 @@ export default function QuizPage() {
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="ai-result-stats" aria-label="Quiz performance">
+                                    <div className={styles.aiResultStats} aria-label="Quiz performance">
                                         <div>
                                             <strong>{result.score}</strong>
                                             <span>Correct</span>
@@ -323,19 +323,19 @@ export default function QuizPage() {
                                             <span>XP earned</span>
                                         </div>
                                     </div>
-                                    <div className="ai-result-actions">
-                                        <button className="ai-result-primary" type="button" onClick={() => setReview(true)}>
+                                    <div className={styles.aiResultActions}>
+                                        <button className={styles.aiResultPrimary} type="button" onClick={() => setReview(true)}>
                                             <BookOpen className="size-5" /> Review mistakes
                                         </button>
-                                        <button className="ai-result-secondary" type="button" onClick={restart}>
+                                        <button className={styles.aiResultSecondary} type="button" onClick={restart}>
                                             Play again
                                         </button>
-                                        <div className="ai-result-utility-actions">
-                                            <button className="ai-result-utility-button" type="button" onClick={share}>
+                                        <div className={styles.aiResultUtilityActions}>
+                                            <button className={styles.aiResultUtilityButton} type="button" onClick={share}>
                                                 <Share2 className="size-4" /> <span>Share result</span>
                                             </button>
                                             <button
-                                                className="ai-result-utility-button"
+                                                className={styles.aiResultUtilityButton}
                                                 type="button"
                                                 onClick={() => location.assign(backHref)}
                                             >
@@ -350,18 +350,18 @@ export default function QuizPage() {
                 )}
 
                 {exitWarning && (
-                    <div className="out-of-hearts-screen" role="presentation">
-                        <div className="ooh-card" role="alertdialog" aria-modal="true">
+                    <div className={styles.outOfHeartsScreen} role="presentation">
+                        <div className={styles.oohCard} role="alertdialog" aria-modal="true">
                             <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
                             <h2>Leave this quiz?</h2>
                             <p>Your progress in this quiz will be lost.</p>
-                            <p className="ooh-sub">
+                            <p className={styles.oohSub}>
                                 Wrong answers you already made have used hearts. Hearts refill one at a time every 30 minutes.
                             </p>
-                            <button className="btn-3d btn-blue" onClick={() => setExitWarning(false)}>
+                            <button className={`${styles.btn3d} ${styles.btnBlue}`} onClick={() => setExitWarning(false)}>
                                 Continue Quiz
                             </button>
-                            <button className="ooh-back" onClick={() => location.assign(backHref)}>
+                            <button className={styles.oohBack} onClick={() => location.assign(backHref)}>
                                 Exit Quiz
                             </button>
                         </div>
@@ -369,19 +369,19 @@ export default function QuizPage() {
                 )}
 
                 {startHearts <= 0 && !result && (
-                    <div className="out-of-hearts-screen">
-                        <div className="ooh-card">
+                    <div className={styles.outOfHeartsScreen}>
+                        <div className={styles.oohCard}>
                             <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
                             <h2>You're out of hearts!</h2>
                             <p>Hearts are refilling...</p>
-                            <p className="ooh-sub">
+                            <p className={styles.oohSub}>
                                 Wait for a refill (1 heart every 30 min) or go Pro for unlimited hearts. In this demo you can refill from
                                 the Home tab.
                             </p>
-                            <a className="btn-3d btn-blue" href="/learn">
+                            <a className={`${styles.btn3d} ${styles.btnBlue}`} href="/learn">
                                 Refill on Home
                             </a>
-                            <button className="ooh-back" onClick={() => location.assign(backHref)}>
+                            <button className={styles.oohBack} onClick={() => location.assign(backHref)}>
                                 <ArrowLeft className="size-4" /> {backLabel}
                             </button>
                         </div>

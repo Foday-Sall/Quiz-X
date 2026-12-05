@@ -42,11 +42,19 @@ frontend/src/
 ├── lib/                  auth, progress, league, formatting helpers, cn()
 ├── hooks/                use-page-meta (title + description per page)
 ├── types/                shared types
-└── styles/               global, landing, learn and per-page stylesheets
+└── styles/               global stylesheet (app.css: Tailwind + tokens) and landing styles
 ```
 
 Files use kebab-case (shadcn/ui convention); components and page exports use PascalCase.
 Imports use the `@/` alias for `src/`.
+
+## Styling
+
+- **Tailwind classes** in the JSX for most layout and simple components (with shadcn/ui).
+- **CSS Modules** for the more detailed screens: each component has a `*.module.css` file next to it
+  (e.g. `pages/learn/quiz-page.module.css`), imported as `styles` and used as `styles.answerBtn`
+  (class names are camelCased by Vite). Styles are scoped to the component automatically.
+- `src/styles/app.css` is the one global stylesheet: it loads Tailwind and the brand tokens.
 
 ## Routes
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import styles from './confetti.module.css';
 
 const COLORS = ['#f44336', '#e91e63', '#9c27b0', '#3f51b5', '#2196f3', '#009688', '#4caf50', '#ffeb3b', '#ff9800', '#ff5722'];
 
@@ -18,9 +19,9 @@ function makePieces() {
 export function Confetti() {
     const [pieces] = useState(makePieces);
     return (
-        <div className="confetti-container">
+        <div className={styles.confettiContainer}>
             {pieces.map((style, i) => (
-                <div key={i} className="confetti-piece" style={style} />
+                <div key={i} className={styles.confettiPiece} style={style} />
             ))}
         </div>
     );

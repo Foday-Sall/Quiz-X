@@ -6,7 +6,7 @@ import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { loadState } from '@/lib/progress';
 import '@/styles/app.css';
-import '@/styles/learn/index.css';
+import styles from './subject-page.module.css';
 
 const SUBJECT_TITLES: Record<string, string> = {
     english: 'English',
@@ -57,23 +57,23 @@ export default function SubjectPage() {
         <div className="min-h-screen bg-white">
             <div className="mx-auto max-w-[600px] px-0 py-8">
                 <BackButton href={`/learn?tab=${fromTab}`} />
-                <div className="learn-topic-path contents">
-                    <div className="topic-path">
-                        <div className="path-banner">
+                <div className={`${styles.root} contents`}>
+                    <div className={styles.topicPath}>
+                        <div className={styles.pathBanner}>
                             <h2>{title}</h2>
                             <p>
                                 {items.length} topic{items.length === 1 ? '' : 's'}
                             </p>
                         </div>
-                        <div className="path-nodes">
+                        <div className={styles.pathNodes}>
                             {items.map((item, index) => (
-                                <div key={item.topic.id} className="node-row" style={{ right: offsetFor(index) }}>
+                                <div key={item.topic.id} className={styles.nodeRow} style={{ right: offsetFor(index) }}>
                                     {item.topic.id === currentId ? (
-                                        <div className="node-wrap current">
-                                            <div className="start-badge">Start</div>
+                                        <div className={`${styles.nodeWrap} ${styles.current}`}>
+                                            <div className={styles.startBadge}>Start</div>
                                             <a
                                                 href={href(item.topic.id)}
-                                                className="node-btn node-current"
+                                                className={`${styles.nodeBtn} ${styles.nodeCurrent}`}
                                                 aria-label={`Start ${item.topic.title}`}
                                             >
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -84,7 +84,7 @@ export default function SubjectPage() {
                                     ) : item.completed ? (
                                         <a
                                             href={href(item.topic.id)}
-                                            className="node-btn node-completed"
+                                            className={`${styles.nodeBtn} ${styles.nodeCompleted}`}
                                             aria-label={`${item.topic.title} — completed`}
                                         >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -92,20 +92,27 @@ export default function SubjectPage() {
                                             </svg>
                                         </a>
                                     ) : item.unlocked ? (
-                                        <a href={href(item.topic.id)} className="node-btn node-unlocked" aria-label={item.topic.title}>
+                                        <a
+                                            href={href(item.topic.id)}
+                                            className={`${styles.nodeBtn} ${styles.nodeUnlocked}`}
+                                            aria-label={item.topic.title}
+                                        >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                                                 <polygon points={STAR} />
                                             </svg>
                                         </a>
                                     ) : (
-                                        <div className="node-btn node-locked" aria-label={`${item.topic.title} — locked`}>
+                                        <div
+                                            className={`${styles.nodeBtn} ${styles.nodeLocked}`}
+                                            aria-label={`${item.topic.title} — locked`}
+                                        >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                                                 <rect x="5" y="11" width="14" height="10" rx="2" />
                                                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                                             </svg>
                                         </div>
                                     )}
-                                    <p className="node-label">{item.topic.title}</p>
+                                    <p className={styles.nodeLabel}>{item.topic.title}</p>
                                 </div>
                             ))}
                         </div>

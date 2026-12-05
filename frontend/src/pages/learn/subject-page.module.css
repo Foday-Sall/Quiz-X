@@ -1,11 +1,11 @@
-.learn-topic-path .topic-path {
+.root .topic-path {
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
 }
 
-.learn-topic-path .path-banner {
+.root .path-banner {
     width: 100%;
     max-width: 480px;
     background: #ff3e00;
@@ -17,7 +17,7 @@
     margin-bottom: 40px;
     text-align: center;
 }
-.learn-topic-path .path-banner h2 {
+.root .path-banner h2 {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-size: 20px;
     font-weight: 800;
@@ -25,21 +25,21 @@
     letter-spacing: 0.5px;
     margin: 0 0 4px;
 }
-.learn-topic-path .path-banner p {
+.root .path-banner p {
     font-size: 13px;
     font-weight: 700;
     opacity: 0.9;
     margin: 0;
 }
 
-.learn-topic-path .path-nodes {
+.root .path-nodes {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 28px;
 }
 
-.learn-topic-path .node-row {
+.root .node-row {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -47,7 +47,7 @@
     gap: 8px;
 }
 
-.learn-topic-path .node-btn {
+.root .node-btn {
     width: 68px;
     height: 68px;
     border-radius: 50%;
@@ -60,50 +60,50 @@
         transform 0.15s ease,
         box-shadow 0.15s ease;
 }
-.learn-topic-path .node-btn svg {
+.root .node-btn svg {
     width: 28px;
     height: 28px;
 }
-.learn-topic-path a.node-btn:hover {
+.root a.node-btn:hover {
     transform: translate(-2px, -2px);
     box-shadow: 6px 6px 0 #050505;
 }
-.learn-topic-path a.node-btn:active {
+.root a.node-btn:active {
     transform: translate(0, 0);
     box-shadow: 2px 2px 0 #050505;
 }
 
-.learn-topic-path .node-unlocked {
+.root .node-unlocked {
     background: #ffdd33;
     color: #050505;
 }
 
-.learn-topic-path .node-completed {
+.root .node-completed {
     background: #00e0b0;
     color: #050505;
 }
 
-.learn-topic-path .node-locked {
+.root .node-locked {
     background: #e8e8e0;
     color: #9a9a90;
     cursor: not-allowed;
 }
 
-.learn-topic-path .node-wrap.current {
+.root .node-wrap.current {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
-.learn-topic-path .node-current {
+.root .node-current {
     width: 80px;
     height: 80px;
     background: #ff3e00;
     color: #fff;
     animation: pulse 1.6s ease-in-out infinite;
 }
-.learn-topic-path .node-current svg {
+.root .node-current svg {
     width: 34px;
     height: 34px;
 }
@@ -122,7 +122,7 @@
     }
 }
 
-.learn-topic-path .start-badge {
+.root .start-badge {
     position: absolute;
     top: -34px;
     background: #050505;
@@ -147,7 +147,7 @@
     }
 }
 
-.learn-topic-path .node-label {
+.root .node-label {
     font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;

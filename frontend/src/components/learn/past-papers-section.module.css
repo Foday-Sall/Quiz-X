@@ -1,4 +1,4 @@
-.learn-past-papers .section-title {
+.root .section-title {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-size: 18px;
     font-weight: 800;
@@ -15,14 +15,14 @@
     gap: 10px;
     margin-bottom: 14px;
 }
-.learn-past-papers .section-title::before {
+.root .section-title::before {
     content: '';
     width: 8px;
     height: 28px;
     background: #ff3e00;
     border-radius: 2px;
 }
-.learn-past-papers .subject-card {
+.root .subject-card {
     min-width: 0;
     border: 3px solid #050505;
     border-radius: 12px;
@@ -41,13 +41,13 @@
         transform 160ms ease,
         box-shadow 160ms ease;
 }
-.learn-past-papers .subject-card:hover,
-.learn-past-papers .subject-card:focus-visible {
+.root .subject-card:hover,
+.root .subject-card:focus-visible {
     transform: translate(2px, 2px);
     box-shadow: 3px 3px 0 #050505;
     outline: none;
 }
-.learn-past-papers .year-pill {
+.root .year-pill {
     display: inline-block;
     background: #ff3e00;
     color: #fff;
@@ -58,37 +58,37 @@
     border: 2px solid #050505;
     box-shadow: 2px 2px 0 #050505;
 }
-.learn-past-papers .subject-name {
+.root .subject-name {
     font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-.learn-past-papers .subject-caption,
-.learn-past-papers .subject-action {
+.root .subject-caption,
+.root .subject-action {
     color: #4a4a4a;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
-.learn-past-papers .subject-action {
+.root .subject-action {
     color: #ff3e00;
 }
 
-.learn-past-papers .quiz-past-papers {
+.root .quiz-past-papers {
     padding: 6px 0 18px;
     background: #faf8f5;
     font-family: Manrope, system-ui, sans-serif;
 }
-.learn-past-papers .section-heading {
+.root .section-heading {
     display: flex;
     align-items: end;
     justify-content: space-between;
     gap: 14px;
     margin-bottom: 14px;
 }
-.learn-past-papers .section-title {
+.root .section-title {
     margin-bottom: 0;
     border: 1px solid #e4dfd8;
     border-radius: 12px;
@@ -96,13 +96,13 @@
     color: #1a1a1a;
     box-shadow: none;
 }
-.learn-past-papers .section-subtitle {
+.root .section-subtitle {
     margin: 6px 0 0;
     color: #6c6660;
     font-size: 12px;
     font-weight: 700;
 }
-.learn-past-papers .exam-badge {
+.root .exam-badge {
     border: 1px solid rgba(150, 105, 8, 0.3);
     border-radius: 999px;
     background: #f0ebe3;
@@ -112,12 +112,12 @@
     font-weight: 800;
     letter-spacing: 0.08em;
 }
-.learn-past-papers .section-title::before {
+.root .section-title::before {
     width: 7px;
     height: 26px;
     background: #966908;
 }
-.learn-past-papers .subject-card {
+.root .subject-card {
     border: 1px solid #e4dfd8;
     border-radius: 16px;
     background: #fff;
@@ -127,14 +127,14 @@
         border-color 0.18s ease,
         background 0.18s ease;
 }
-.learn-past-papers .subject-card:hover,
-.learn-past-papers .subject-card:focus-visible {
+.root .subject-card:hover,
+.root .subject-card:focus-visible {
     transform: translateY(-4px);
     border-color: rgba(150, 105, 8, 0.45);
     background: #f3eee8;
     box-shadow: none;
 }
-.learn-past-papers .subject-icon {
+.root .subject-icon {
     width: 56px;
     height: 56px;
     display: inline-flex;
@@ -145,23 +145,23 @@
     color: #966908;
     border: 1px solid #eadfce;
 }
-.learn-past-papers .subject-icon svg {
+.root .subject-icon svg {
     display: block;
 }
-.learn-past-papers .year-pill {
+.root .year-pill {
     background: rgba(150, 105, 8, 0.15);
     color: #966908;
     border: 1px solid rgba(150, 105, 8, 0.35);
     box-shadow: none;
 }
-.learn-past-papers .subject-name {
+.root .subject-name {
     color: #1a1a1a;
     font-family: Sora, Manrope, system-ui, sans-serif;
 }
-.learn-past-papers .subject-caption {
+.root .subject-caption {
     color: #6c6660;
 }
-.learn-past-papers .subject-action {
+.root .subject-action {
     color: #966908;
 }
 
@@ -177,26 +177,26 @@
 }
 
 @media (max-width: 560px) {
-    .learn-past-papers .section-heading {
+    .root .section-heading {
         align-items: flex-start;
         flex-direction: column;
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .learn-past-papers .subject-card {
+    .root .subject-card {
         animation: past-paper-card-in 420ms ease both;
     }
-    .learn-past-papers .subject-card:nth-child(2) {
+    .root .subject-card:nth-child(2) {
         animation-delay: 45ms;
     }
-    .learn-past-papers .subject-card:nth-child(3) {
+    .root .subject-card:nth-child(3) {
         animation-delay: 90ms;
     }
-    .learn-past-papers .subject-card:nth-child(4) {
+    .root .subject-card:nth-child(4) {
         animation-delay: 135ms;
     }
-    .learn-past-papers .subject-card:nth-child(5) {
+    .root .subject-card:nth-child(5) {
         animation-delay: 180ms;
     }
 }

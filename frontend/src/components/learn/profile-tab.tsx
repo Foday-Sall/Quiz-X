@@ -1,11 +1,11 @@
 import { ArrowUpRight, BookOpen, Camera, CheckCircle2, Crown, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { Scope } from '@/components/learn/section-scope';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EXAM_LABELS, type ExamSystem } from '@/data/subjects';
 import { type LearnState } from '@/lib/progress';
+import styles from './profile-tab.module.css';
 
 export const FIELD =
     'min-w-0 border-2 border-[#050505] rounded-[8px] shadow-[3px_3px_0_#050505] focus-visible:border-[#4d61ff] focus-visible:shadow-[4px_4px_0_#4d61ff] focus-visible:-translate-x-[2px] focus-visible:-translate-y-[2px] transition-all';
@@ -43,7 +43,7 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
     const perks = ['Unlimited hearts', 'Create AI quizzes', 'Generate flashcards', 'Chat with Zine', 'Weekly and monthly plans available'];
 
     return (
-        <Scope name="profile">
+        <div className={`${styles.root} contents`}>
             <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-[340px_1fr]">
                     <div className="flex flex-col items-center gap-4 rounded-[12px] border-[3px] border-[#050505] bg-white p-5 text-center shadow-[5px_5px_0_#050505]">
@@ -166,7 +166,7 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                     </div>
 
                     <div className="rounded-[12px] border-[3px] border-[#050505] bg-white p-5 shadow-[5px_5px_0_#050505]">
-                        <div className="section-title mb-4">Edit Profile</div>
+                        <div className={`${styles.sectionTitle} mb-4`}>Edit Profile</div>
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -248,6 +248,6 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                     </div>
                 </div>
             </div>
-        </Scope>
+        </div>
     );
 }

@@ -1,5 +1,5 @@
 /* Section headings in the profile, same style as the dashboard home. */
-.learn-profile .section-title {
+.root .section-title {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-size: 18px;
     font-weight: 800;
@@ -16,7 +16,7 @@
     gap: 10px;
     margin-bottom: 14px;
 }
-.learn-profile .section-title::before {
+.root .section-title::before {
     content: '';
     width: 4px;
     height: 22px;

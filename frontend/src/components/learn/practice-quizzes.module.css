@@ -1,4 +1,4 @@
-.learn-practice-quizzes .quiz-history {
+.root .quiz-history {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -6,7 +6,7 @@
     box-sizing: border-box;
     color: #243247;
 }
-.learn-practice-quizzes .quiz-history-header {
+.root .quiz-history-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -14,10 +14,10 @@
     min-width: 0;
     margin-bottom: 14px;
 }
-.learn-practice-quizzes .quiz-history-header > * {
+.root .quiz-history-header > * {
     min-width: 0;
 }
-.learn-practice-quizzes .section-title {
+.root .section-title {
     min-width: 0;
     display: inline-flex;
     align-items: center;
@@ -38,7 +38,7 @@
     line-height: 1.1;
     text-transform: uppercase;
 }
-.learn-practice-quizzes .section-title::before {
+.root .section-title::before {
     content: '';
     width: 6px;
     height: 24px;
@@ -46,7 +46,7 @@
     border-radius: 999px;
     background: linear-gradient(180deg, #e3a52f, #e86f3f);
 }
-.learn-practice-quizzes .create-practice-btn {
+.root .create-practice-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -68,16 +68,16 @@
         box-shadow 160ms ease,
         background 160ms ease;
 }
-.learn-practice-quizzes .create-practice-btn:hover {
+.root .create-practice-btn:hover {
     background: #d95f35;
     transform: translateY(-1px);
     box-shadow: 0 5px 0 #b94e2e;
 }
-.learn-practice-quizzes .create-practice-btn:active {
+.root .create-practice-btn:active {
     transform: translateY(2px);
     box-shadow: 0 2px 0 #b94e2e;
 }
-.learn-practice-quizzes .quiz-history-search {
+.root .quiz-history-search {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -92,10 +92,10 @@
     box-sizing: border-box;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
-.learn-practice-quizzes .quiz-history-search svg {
+.root .quiz-history-search svg {
     color: #8d98a9;
 }
-.learn-practice-quizzes .quiz-history-input {
+.root .quiz-history-input {
     min-width: 0;
     flex: 1;
     border: 0;
@@ -105,10 +105,10 @@
     font-size: 14px;
     font-weight: 600;
 }
-.learn-practice-quizzes .quiz-history-input::placeholder {
+.root .quiz-history-input::placeholder {
     color: #98a2b3;
 }
-.learn-practice-quizzes .practice-empty-state {
+.root .practice-empty-state {
     padding: clamp(28px, 7vw, 46px) 20px;
     border: 1px solid #e3ded7;
     border-radius: 18px;
@@ -116,7 +116,7 @@
     box-shadow: 0 9px 24px rgba(36, 50, 71, 0.07);
     text-align: center;
 }
-.learn-practice-quizzes .practice-empty-icon {
+.root .practice-empty-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -127,25 +127,25 @@
     border-radius: 50%;
     background: #fff1e9;
 }
-.learn-practice-quizzes .practice-empty-state p:first-of-type {
+.root .practice-empty-state p:first-of-type {
     color: #29364b;
     font-size: 14px;
     font-weight: 800;
 }
-.learn-practice-quizzes .practice-empty-state p:last-of-type {
+.root .practice-empty-state p:last-of-type {
     max-width: 280px;
     margin: 4px auto 0;
     color: #7b8492;
     font-size: 12px;
     line-height: 1.5;
 }
-.learn-practice-quizzes .practice-history-list {
+.root .practice-history-list {
     display: grid;
     width: 100%;
     min-width: 0;
     gap: 10px;
 }
-.learn-practice-quizzes .practice-card {
+.root .practice-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -160,10 +160,10 @@
     box-sizing: border-box;
     box-shadow: 0 6px 16px rgba(36, 50, 71, 0.05);
 }
-.learn-practice-quizzes .practice-card > :first-child {
+.root .practice-card > :first-child {
     min-width: 0;
 }
-.learn-practice-quizzes .practice-icon {
+.root .practice-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -175,7 +175,7 @@
     background: #fff1e9;
     color: #e86f3f;
 }
-.learn-practice-quizzes .practice-title {
+.root .practice-title {
     min-width: 0;
     overflow: hidden;
     color: #29364b;
@@ -185,7 +185,7 @@
     white-space: nowrap;
     overflow-wrap: anywhere;
 }
-.learn-practice-quizzes .practice-meta {
+.root .practice-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -195,15 +195,15 @@
     font-size: 11px;
     line-height: 1.4;
 }
-.learn-practice-quizzes .practice-actions {
+.root .practice-actions {
     display: flex;
     flex: 0 1 auto;
     align-items: center;
     min-width: 0;
     gap: 8px;
 }
-.learn-practice-quizzes .replay-btn,
-.learn-practice-quizzes .delete-btn {
+.root .replay-btn,
+.root .delete-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -219,28 +219,28 @@
         background 160ms ease,
         border-color 160ms ease;
 }
-.learn-practice-quizzes .replay-btn {
+.root .replay-btn {
     padding: 8px 13px;
     border: 1px solid #d66a45;
     background: #e86f3f;
     color: #fffaf5;
     box-shadow: 0 3px 0 #bd5936;
 }
-.learn-practice-quizzes .replay-btn:hover {
+.root .replay-btn:hover {
     background: #d95f35;
     transform: translateY(-1px);
 }
-.learn-practice-quizzes .delete-btn {
+.root .delete-btn {
     padding: 8px 11px;
     border: 1px solid #efc5c1;
     background: #fff8f7;
     color: #b42318;
 }
-.learn-practice-quizzes .delete-btn:hover {
+.root .delete-btn:hover {
     border-color: #d98b84;
     background: #fff0ee;
 }
-.learn-practice-quizzes .load-more-btn {
+.root .load-more-btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -259,32 +259,32 @@
         color 160ms ease,
         background 160ms ease;
 }
-.learn-practice-quizzes .load-more-btn:hover {
+.root .load-more-btn:hover {
     border-color: #e3a52f;
     color: #a96714;
     background: #fffaf2;
 }
-.learn-practice-quizzes .load-more-btn:disabled {
+.root .load-more-btn:disabled {
     cursor: wait;
     opacity: 0.6;
 }
 @media (max-width: 560px) {
-    .learn-practice-quizzes .quiz-history-header {
+    .root .quiz-history-header {
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
     }
-    .learn-practice-quizzes .section-title {
+    .root .section-title {
         width: 100%;
         padding: 8px 10px 8px 8px;
         font-size: 14px;
         letter-spacing: 0.02em;
         box-sizing: border-box;
     }
-    .learn-practice-quizzes .section-title::before {
+    .root .section-title::before {
         width: 5px;
         height: 22px;
     }
-    .learn-practice-quizzes .create-practice-btn {
+    .root .create-practice-btn {
         width: 100%;
         min-height: 40px;
         padding: 8px 10px;
@@ -292,37 +292,37 @@
         letter-spacing: 0.02em;
         box-sizing: border-box;
     }
-    .learn-practice-quizzes .create-practice-btn svg {
+    .root .create-practice-btn svg {
         width: 14px;
         height: 14px;
     }
-    .learn-practice-quizzes .practice-card {
+    .root .practice-card {
         align-items: stretch;
         flex-direction: column;
         gap: 12px;
         padding: 12px;
     }
-    .learn-practice-quizzes .practice-card > :first-child {
+    .root .practice-card > :first-child {
         width: 100%;
     }
-    .learn-practice-quizzes .practice-title {
+    .root .practice-title {
         white-space: normal;
         overflow-wrap: anywhere;
     }
-    .learn-practice-quizzes .practice-actions {
+    .root .practice-actions {
         width: 100%;
         flex-wrap: wrap;
     }
-    .learn-practice-quizzes .replay-btn,
-    .learn-practice-quizzes .delete-btn {
+    .root .replay-btn,
+    .root .delete-btn {
         flex: 1 1 140px;
         min-width: 0;
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .learn-practice-quizzes .create-practice-btn,
-    .learn-practice-quizzes .replay-btn,
-    .learn-practice-quizzes .delete-btn {
+    .root .create-practice-btn,
+    .root .replay-btn,
+    .root .delete-btn {
         transition: none;
     }
 }

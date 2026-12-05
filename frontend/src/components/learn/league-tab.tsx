@@ -1,7 +1,7 @@
-import { Scope } from '@/components/learn/section-scope';
 import { avatarColor, initialOf } from '@/lib/format';
 import { leaderboard } from '@/lib/league';
 import { type LearnState } from '@/lib/progress';
+import styles from './league-tab.module.css';
 
 export function LeagueTab({ state, displayName }: { state: LearnState; displayName: string }) {
     const quizzesCompleted = state.attempts.length;
@@ -11,28 +11,30 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
     const remaining = top.slice(3, 10);
     const inTopTen = top.some((e) => e.userId === 'me');
     const label = (e: { username: string; userId: string }) => (e.userId === 'me' ? displayName : `@${e.username}`);
-    const rankClass = (r: number) => (r === 1 ? 'is-first' : r === 2 ? 'is-second' : r === 3 ? 'is-third' : '');
+    const rankClass = (r: number) => (r === 1 ? styles.isFirst : r === 2 ? styles.isSecond : r === 3 ? styles.isThird : '');
 
     return (
-        <Scope name="league">
-            <div className="league-modern">
+        <div className={`${styles.root} contents`}>
+            <div className={styles.leagueModern}>
                 {!unlocked ? (
                     quizzesCompleted === 0 ? (
-                        <div className="league-first-quiz">
-                            <div className="league-first-quiz-art" aria-hidden="true">
-                                <img className="league-first-quiz-illustration" src="/images/league-first-quiz-welcome.png" alt="" />
+                        <div className={styles.leagueFirstQuiz}>
+                            <div className={styles.leagueFirstQuizArt} aria-hidden="true">
+                                <img className={styles.leagueFirstQuizIllustration} src="/images/league-first-quiz-welcome.png" alt="" />
                             </div>
-                            <p className="league-eyebrow">YOUR FIRST STEP</p>
+                            <p className={styles.leagueEyebrow}>YOUR FIRST STEP</p>
                             <h1>Start your League story</h1>
-                            <p className="league-first-quiz-copy">Take your first quiz and watch your name rise from the very beginning.</p>
-                            <a className="league-first-quiz-cta" href="/learn?tab=quiz">
+                            <p className={styles.leagueFirstQuizCopy}>
+                                Take your first quiz and watch your name rise from the very beginning.
+                            </p>
+                            <a className={styles.leagueFirstQuizCta} href="/learn?tab=quiz">
                                 Take your first quiz <span aria-hidden="true">→</span>
                             </a>
-                            <span className="league-first-quiz-progress">0 / 5 quizzes to unlock rankings</span>
+                            <span className={styles.leagueFirstQuizProgress}>0 / 5 quizzes to unlock rankings</span>
                         </div>
                     ) : (
-                        <div className="league-modern-state league-modern-locked">
-                            <span className="league-state-mark">
+                        <div className={`${styles.leagueModernState} league-modern-locked`}>
+                            <span className={styles.leagueStateMark}>
                                 {quizzesCompleted}
                                 <small>/5</small>
                             </span>
@@ -47,54 +49,54 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
                     )
                 ) : (
                     <>
-                        <header className="league-modern-header">
+                        <header className={styles.leagueModernHeader}>
                             <div>
-                                <p className="league-eyebrow">TOP 10</p>
+                                <p className={styles.leagueEyebrow}>TOP 10</p>
                                 <h1>League</h1>
                             </div>
-                            <div className="league-header-stat" aria-label="Your rank">
+                            <div className={styles.leagueHeaderStat} aria-label="Your rank">
                                 <span>YOUR RANK</span>
                                 <strong>#{myRank}</strong>
                             </div>
                         </header>
-                        <section className="podium" aria-label="Top three students">
+                        <section className={styles.podium} aria-label="Top three students">
                             {[topThree[1], topThree[0], topThree[2]].map((entry) =>
                                 entry ? (
                                     <article
                                         key={entry.userId}
-                                        className={`podium-player ${rankClass(entry.rank)} ${entry.userId === 'me' ? 'is-me' : ''}`}
+                                        className={`${styles.podiumPlayer} ${rankClass(entry.rank)} ${entry.userId === 'me' ? styles.isMe : ''}`}
                                     >
-                                        <div className="podium-rank">{entry.rank}</div>
-                                        <div className="podium-avatar" style={{ background: avatarColor(entry.username) }}>
+                                        <div className={styles.podiumRank}>{entry.rank}</div>
+                                        <div className={styles.podiumAvatar} style={{ background: avatarColor(entry.username) }}>
                                             <span aria-hidden="true">{initialOf(entry.username)}</span>
                                         </div>
                                         <img
-                                            className="podium-medal"
+                                            className={styles.podiumMedal}
                                             src={`/images/league-medal-${entry.rank === 1 ? 'gold' : entry.rank === 2 ? 'silver' : 'bronze'}.png`}
                                             alt={`Place ${entry.rank}`}
                                         />
                                         <strong>{label(entry)}</strong>
                                         <span>{entry.totalXp.toLocaleString()} XP</span>
-                                        <div className="podium-block" aria-hidden="true" />
+                                        <div className={styles.podiumBlock} aria-hidden="true" />
                                     </article>
                                 ) : null,
                             )}
                         </section>
                         {remaining.length > 0 && (
-                            <section className="league-list-card" aria-label="Ranks four to ten">
-                                <div className="league-list-topline">
+                            <section className={styles.leagueListCard} aria-label="Ranks four to ten">
+                                <div className={styles.leagueListTopline}>
                                     <span>RANKS 4—{remaining[remaining.length - 1].rank}</span>
                                     <span>{remaining.length} PLAYERS</span>
                                 </div>
-                                <ol className="league-list" start={4}>
+                                <ol className={styles.leagueList} start={4}>
                                     {remaining.map((entry) => (
-                                        <li key={entry.userId} className={entry.userId === 'me' ? 'is-me' : ''}>
-                                            <span className="league-list-rank">{entry.rank}</span>
-                                            <div className="league-list-avatar" style={{ background: avatarColor(entry.username) }}>
+                                        <li key={entry.userId} className={entry.userId === 'me' ? styles.isMe : ''}>
+                                            <span className={styles.leagueListRank}>{entry.rank}</span>
+                                            <div className={styles.leagueListAvatar} style={{ background: avatarColor(entry.username) }}>
                                                 <span aria-hidden="true">{initialOf(entry.username)}</span>
                                             </div>
-                                            <span className="league-list-name">{label(entry)}</span>
-                                            <strong className="league-list-xp">
+                                            <span className={styles.leagueListName}>{label(entry)}</span>
+                                            <strong className={styles.leagueListXp}>
                                                 {entry.totalXp.toLocaleString()} <small>XP</small>
                                             </strong>
                                         </li>
@@ -103,13 +105,13 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
                             </section>
                         )}
                         {!inTopTen && (
-                            <section className="league-you" aria-label="Your rank">
-                                <span className="league-list-rank">{myRank}</span>
-                                <div className="league-list-avatar" style={{ background: avatarColor(displayName) }}>
+                            <section className={styles.leagueYou} aria-label="Your rank">
+                                <span className={styles.leagueListRank}>{myRank}</span>
+                                <div className={styles.leagueListAvatar} style={{ background: avatarColor(displayName) }}>
                                     <span aria-hidden="true">{initialOf(displayName.replace('@', ''))}</span>
                                 </div>
-                                <span className="league-list-name">You</span>
-                                <strong className="league-list-xp">
+                                <span className={styles.leagueListName}>You</span>
+                                <strong className={styles.leagueListXp}>
                                     {state.xp.toLocaleString()} <small>XP</small>
                                 </strong>
                             </section>
@@ -117,6 +119,6 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
                     </>
                 )}
             </div>
-        </Scope>
+        </div>
     );
 }

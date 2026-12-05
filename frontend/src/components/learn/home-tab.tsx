@@ -1,10 +1,10 @@
 import { ArrowRight, BookOpen, FileText } from 'lucide-react';
 import { FurMascot } from '@/components/learn/fur-mascot';
-import { Scope } from '@/components/learn/section-scope';
 import { Button } from '@/components/ui/button';
 import { subjectInfo, SUBJECTS } from '@/data/subjects';
 import { pctOf, relativeTime } from '@/lib/format';
 import { type LearnState, subjectProgress } from '@/lib/progress';
+import styles from './home-tab.module.css';
 
 export const START_BTN =
     'bg-[#ff5a1f] hover:bg-[#ff7a4d] text-white border border-[#ff5a1f] rounded-xl px-5 py-2.5 h-auto text-sm font-extrabold uppercase tracking-wider shadow-[0_6px_14px_rgba(255,90,31,0.22)] hover:shadow-[0_8px_18px_rgba(255,90,31,0.28)] active:shadow-[0_3px_8px_rgba(255,90,31,0.2)] transition-all';
@@ -15,7 +15,7 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
         if (checkHeartsBeforePlay()) document.getElementById('subjects-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     return (
-        <Scope name="home">
+        <div className={`${styles.root} contents`}>
             <div className="space-y-6">
                 <div className="inline-flex items-center rounded-[28px] border border-[#e8e1da] bg-white px-4 py-2.5 shadow-[0_3px_10px_rgba(50,35,25,0.06)] md:px-5">
                     <svg
@@ -60,7 +60,7 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
                 </div>
 
                 <div id="subjects-section">
-                    <div className="section-title">Subjects</div>
+                    <div className={styles.sectionTitle}>Subjects</div>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 md:gap-4">
                         {SUBJECTS.map((subject) => {
                             const pct = subjectProgress(state, subject.slug);
@@ -88,7 +88,7 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
                 </div>
 
                 <div>
-                    <div className="section-title">Recent Activity</div>
+                    <div className={styles.sectionTitle}>Recent Activity</div>
                     <div className="overflow-hidden rounded-2xl border border-[#eee6df] bg-white shadow-[0_8px_20px_rgba(50,35,25,0.06)]">
                         {state.attempts.length > 0 ? (
                             <div className="divide-y divide-gray-100">
@@ -145,6 +145,6 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
                     </div>
                 </div>
             </div>
-        </Scope>
+        </div>
     );
 }

@@ -1,10 +1,10 @@
-/* 404 page, scoped under .not-found-page. */
-.not-found-page * {
+/* 404 page, scoped under .root. */
+.root * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
-.not-found-page {
+.root {
     --primary: #ff3e00;
     --primary-hover: #ff6d43;
     --secondary: #4d61ff;
@@ -22,7 +22,7 @@ html {
     color: var(--text);
     -webkit-font-smoothing: antialiased;
 }
-.not-found-page {
+.root {
     font-family:
         'Plus Jakarta Sans',
         -apple-system,
@@ -110,7 +110,7 @@ html {
     box-shadow: 0.15em 0.15em 0 var(--shadow-color);
 }
 @media (max-width: 540px) {
-    .not-found-page {
+    .root {
         padding: 1rem;
     }
     .error-card {
