@@ -1,5 +1,4 @@
 import { FeatureCard, LandingLayout } from '../components/landing-chrome';
-import { APP_URL } from '../config';
 import { useEffect, useRef } from 'react';
 
 function ExamAnimation() {
@@ -137,7 +136,7 @@ export default function Welcome() {
                                     <span className="price-period">to start</span>
                                 </div>
                                 {/* Bug fix: "Browse Library" pointed at "#"; it now opens sign-up. */}
-                                <a href={`${APP_URL}/signup`} className="card-button" style={{ textDecoration: 'none' }}>
+                                <a href="/signup" className="card-button" style={{ textDecoration: 'none' }}>
                                     Browse Library
                                 </a>
                             </div>
@@ -205,7 +204,7 @@ export default function Welcome() {
                 <div className="container text-center">
                     <h2>Ready to ace your exams?</h2>
                     <p>Join thousands of students excelling in their exams with smarter, data-driven study tools.</p>
-                    <a href={`${APP_URL}/signup`} className="btn-primary-lg">Get Started for Free</a>
+                    <a href="/signup" className="btn-primary-lg">Get Started for Free</a>
                 </div>
             </section>
         </LandingLayout>

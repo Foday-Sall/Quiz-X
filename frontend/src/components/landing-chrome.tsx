@@ -1,4 +1,4 @@
-import { APP_URL } from '../config';
+import { currentUser } from '../lib/demo-auth';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import '../css/landing/index.css';
@@ -16,8 +16,7 @@ export function LogoIcon() {
 }
 
 export function Navbar() {
-    // Static landing: no login state yet, so the logged-out buttons always show.
-    const user = null as { name?: string; email: string } | null;
+    const user = currentUser();
     const [menuOpen, setMenuOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
@@ -81,7 +80,7 @@ export function Navbar() {
                     <div className="nav-actions">
                         {user ? (
                             <>
-                                <a href={`${APP_URL}/dashboard`} className="btn-dashboard">Dashboard</a>
+                                <a href="/learn" className="btn-dashboard">Dashboard</a>
                                 <div className="user-menu" ref={userMenuRef}>
                                     <button
                                         className="user-avatar"
@@ -99,9 +98,9 @@ export function Navbar() {
                                             <span className="user-name">{userName}</span>
                                             <span className="user-email">{user.email}</span>
                                         </div>
-                                        <a href={`${APP_URL}/dashboard`} className="dropdown-item" role="menuitem">Dashboard</a>
+                                        <a href="/learn" className="dropdown-item" role="menuitem">Dashboard</a>
                                         <hr className="dropdown-divider" />
-                                        <a href={`${APP_URL}/logout`} className="dropdown-item dropdown-signout" role="menuitem">
+                                        <a href="/logout" className="dropdown-item dropdown-signout" role="menuitem">
                                             Sign Out
                                         </a>
                                     </div>
@@ -109,8 +108,8 @@ export function Navbar() {
                             </>
                         ) : (
                             <>
-                                <a href={`${APP_URL}/login`} className="btn-login">Log In</a>
-                                <a href={`${APP_URL}/signup`} className="btn-primary-sm">Get Started</a>
+                                <a href="/login" className="btn-login">Log In</a>
+                                <a href="/signup" className="btn-primary-sm">Get Started</a>
                             </>
                         )}
                     </div>
