@@ -216,3 +216,10 @@
     font-size: 12px;
     font-weight: 600;
 }
+
+/* Table on tablet/laptop, cards on phones. */
+@media (min-width: 640px) {
+    .learn-attempts .history-mobile-list {
+        display: none;
+    }
+}

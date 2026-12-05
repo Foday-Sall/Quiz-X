@@ -5,6 +5,8 @@ import { topicsFor } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { loadState } from '@/lib/progress';
+import '@/styles/app.css';
+import '@/styles/learn/index.css';
 
 const SUBJECT_TITLES: Record<string, string> = {
     english: 'English',
