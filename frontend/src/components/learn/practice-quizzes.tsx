@@ -51,7 +51,7 @@ export function PracticeQuizzes() {
                             return (
                                 <div key={item.id} className={styles.practiceCard}>
                                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                                        <div className={styles.practiceIcon} style={{ background: meta.color, color: meta.text }}>
+                                        <div className={styles.practiceIcon} style={{ background: '#ffffff', border: '1px solid #eee6df' }}>
                                             <Sparkles className="h-5 w-5" strokeWidth={2.5} />
                                         </div>
                                         <div className="min-w-0">

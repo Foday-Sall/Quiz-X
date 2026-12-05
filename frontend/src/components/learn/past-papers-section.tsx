@@ -1,5 +1,5 @@
 import { Atom, BookOpenText, Calculator, Dna, FlaskConical, Globe2, Landmark, Microscope, Sprout } from 'lucide-react';
-import { EXAM_LABELS, type ExamSystem, PAPER_SUBJECTS } from '@/data/subjects';
+import { EXAM_LABELS, type ExamSystem, PAPER_SUBJECTS, SUBJECTS } from '@/data/subjects';
 import styles from './past-papers-section.module.css';
 
 const PAPER_ICONS: Record<string, typeof Atom> = {
@@ -30,7 +30,7 @@ export function PastPapersSection({ examSystem }: { examSystem: ExamSystem }) {
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 md:gap-4">
                     {PAPER_SUBJECTS[examSystem].map((subject) => {
-                        const Icon = PAPER_ICONS[subject.slug] ?? BookOpenText;
+                        const Icon = SUBJECTS.find((s) => s.slug === subject.slug)?.icon ?? PAPER_ICONS[subject.slug] ?? BookOpenText;
                         return (
                             <a
                                 key={subject.slug}

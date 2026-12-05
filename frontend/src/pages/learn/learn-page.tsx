@@ -1,4 +1,8 @@
-import { FileText, Flame, Heart, Home, LogOut, Star, Trophy, User } from 'lucide-react';
+import houseIcon from '@/assets/icons/nav/house.svg';
+import profileIcon from '@/assets/icons/nav/profile.svg';
+import quizIcon from '@/assets/icons/nav/quiz.svg';
+import trophyIcon from '@/assets/icons/nav/trophy.svg';
+import { Flame, Heart, LogOut, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HomeTab } from '@/components/learn/home-tab';
 import { LeagueTab } from '@/components/learn/league-tab';
@@ -13,11 +17,11 @@ import styles from './learn-page.module.css';
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 
-const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'quiz', label: 'Quiz', icon: FileText },
-    { id: 'league', label: 'League', icon: Trophy },
-    { id: 'profile', label: 'Profile', icon: User },
+const TABS: { id: Tab; label: string; src: string }[] = [
+    { id: 'home', label: 'Home', src: houseIcon },
+    { id: 'quiz', label: 'Quiz', src: quizIcon },
+    { id: 'league', label: 'League', src: trophyIcon },
+    { id: 'profile', label: 'Profile', src: profileIcon },
 ];
 
 export default function LearnPage() {
@@ -118,7 +122,7 @@ export default function LearnPage() {
                         className="flex items-center justify-around gap-1 px-2 py-2"
                         style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}
                     >
-                        {TABS.map(({ id, label, icon: Icon }) => (
+                        {TABS.map(({ id, label, src }) => (
                             <button
                                 key={id}
                                 type="button"
@@ -126,7 +130,13 @@ export default function LearnPage() {
                                 className={`${styles.navItem} ${tab === id ? styles.active : ''}`}
                                 aria-pressed={tab === id}
                             >
-                                <Icon className="size-6" />
+                                <img
+                                    src={src}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                    className={`size-6 transition-all duration-200 ${tab === id ? 'scale-110' : 'opacity-50 grayscale'}`}
+                                />
                                 <span>{label}</span>
                             </button>
                         ))}

@@ -1,4 +1,6 @@
-import { Atom, BookOpen, Calculator, FlaskConical, Globe, type LucideIcon, Sprout } from 'lucide-react';
+import { Atom } from 'lucide-react';
+import { AgricultureIcon, EnglishIcon, MathsIcon, ScienceIcon, SesIcon } from '@/components/icons/subject-icons';
+import type { IconComponent } from '@/components/icons/types';
 import { TOPICS } from '@/data/topics';
 import { SubjectSlug, Topic } from '@/types/topic';
 
@@ -11,15 +13,15 @@ export interface SubjectInfo {
     slug: SubjectSlug;
     color: string;
     text: string;
-    icon: LucideIcon;
+    icon: IconComponent;
 }
 
 export const SUBJECTS: SubjectInfo[] = [
-    { name: 'Maths', slug: 'maths', color: '#4d61ff', text: '#ffffff', icon: Calculator },
-    { name: 'English', slug: 'english', color: '#ff3e00', text: '#ffffff', icon: BookOpen },
-    { name: 'Science', slug: 'science', color: '#00e0b0', text: '#050505', icon: FlaskConical },
-    { name: 'SES', slug: 'ses', color: '#ffc800', text: '#050505', icon: Globe },
-    { name: 'Agriculture', slug: 'agriculture', color: '#6bcf3d', text: '#ffffff', icon: Sprout },
+    { name: 'Maths', slug: 'maths', color: '#4d61ff', text: '#ffffff', icon: MathsIcon },
+    { name: 'English', slug: 'english', color: '#ff3e00', text: '#ffffff', icon: EnglishIcon },
+    { name: 'Science', slug: 'science', color: '#00e0b0', text: '#050505', icon: ScienceIcon },
+    { name: 'SES', slug: 'ses', color: '#ffc800', text: '#050505', icon: SesIcon },
+    { name: 'Agriculture', slug: 'agriculture', color: '#6bcf3d', text: '#ffffff', icon: AgricultureIcon },
 ];
 
 export const PAPER_SUBJECTS: Record<ExamSystem, { label: string; slug: string; range: string; caption: string }[]> = {
