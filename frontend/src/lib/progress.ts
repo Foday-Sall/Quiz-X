@@ -2,6 +2,7 @@ import { ExamSystem, topicsFor } from '@/data/subjects';
 import { currentUser } from '@/lib/auth';
 import { pb } from '@/lib/pb';
 import { pctOf } from '@/lib/format';
+import { readStored, writeStored } from '@/lib/storage';
 
 export interface Attempt {
     id: string;
@@ -28,6 +29,7 @@ export interface LearnState {
 }
 
 export const MAX_HEARTS = 5;
+export const XP_PER_CORRECT = 10;
 /** One heart comes back every 30 minutes. */
 export const HEART_REFILL_MS = 30 * 60 * 1000;
 
@@ -37,21 +39,11 @@ export const key = () => `qx-learn:${currentUser()?.email ?? 'guest'}`;
 const EXAM_KEY = 'qx-exam-system';
 
 function deviceExam(): ExamSystem | null {
-    try {
-        const value = localStorage.getItem(EXAM_KEY);
-        return value === 'gabece' || value === 'wassce' ? value : null;
-    } catch {
-        return null;
-    }
+    const value = readStored(EXAM_KEY);
+    return value === 'gabece' || value === 'wassce' ? value : null;
 }
 
-function rememberExam(exam: ExamSystem) {
-    try {
-        localStorage.setItem(EXAM_KEY, exam);
-    } catch {
-        /* storage full or blocked: the account copy still has it */
-    }
-}
+const rememberExam = (exam: ExamSystem) => writeStored(EXAM_KEY, exam);
 
 export function seed(): LearnState {
     return {
@@ -172,17 +164,7 @@ export async function pullState(): Promise<LearnState> {
     }
 }
 
-/** A row from the `attempts` collection. */
-interface AttemptRecord {
-    id: string;
-    subject: string;
-    topicId?: string;
-    title: string;
-    mode: Attempt['mode'];
-    score: number;
-    totalQuestions: number;
-    completedAt: string;
-}
+type AttemptRecord = Attempt;
 
 const toAttempt = (r: AttemptRecord): Attempt => ({
     id: r.id,
@@ -202,13 +184,15 @@ export function subjectProgress(s: LearnState, slug: string): number {
     return Math.round((done / list.length) * 100);
 }
 
+const dayKey = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+
 /** Records a finished quiz: XP, daily streak and topic completion. Hearts are spent while playing (see spendHeart). */
 export function recordAttempt(a: Omit<Attempt, 'id' | 'completedAt'>): { state: LearnState; streakIncreased: boolean } {
     const s = loadState();
     const pct = pctOf(a.score, a.totalQuestions);
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
-    s.xp += a.score * 10;
+    const today = dayKey();
+    const yesterday = dayKey(1);
+    s.xp += a.score * XP_PER_CORRECT;
     const streakIncreased = s.lastPlayed !== today;
     if (streakIncreased) s.streak = s.lastPlayed === yesterday ? s.streak + 1 : 1;
     s.lastPlayed = today;
@@ -260,12 +244,4 @@ export function spendHeart(): number {
     if (s.heartsRefillFrom == null) s.heartsRefillFrom = Date.now();
     saveState(s);
     return s.hearts;
-}
-
-export function refillHearts() {
-    const s = loadState();
-    s.hearts = MAX_HEARTS;
-    s.heartsRefillFrom = null;
-    saveState(s);
-    return s;
 }
