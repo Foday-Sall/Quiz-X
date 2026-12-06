@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import { EXAM_LABELS, type ExamSystem } from '@/data/subjects';
 import { type LearnState } from '@/lib/progress';
 import styles from './profile-tab.module.css';
@@ -29,6 +30,7 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
     const [editUsername, setEditUsername] = useState(state.username);
     const [editPhone, setEditPhone] = useState('');
     const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+    const toast = useToast();
     const [statusMsg, setStatusMsg] = useState('');
     const save = () => {
         if (editUsername && !/^[a-z0-9_]{3,20}$/.test(editUsername)) {
@@ -39,6 +41,7 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
         onChange({ ...state, username: editUsername });
         setSaveStatus('success');
         setStatusMsg('Profile updated');
+        toast.show('Profile updated');
     };
 
     return (
