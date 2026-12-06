@@ -167,7 +167,7 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     return (
         <section>
             <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-bold text-[#6b5f55]">Objective · pick a year</p>
+                <p className="text-base font-extrabold text-[#24211f]">Pick a year</p>
                 <button type="button" onClick={onBack} className="text-sm font-bold text-[#ff3e00]">
                     Change type
                 </button>
@@ -179,13 +179,15 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                         type="button"
                         disabled={opening !== null}
                         onClick={() => (row.papers.length === 1 ? open(row.papers[0]) : setYear(row.year))}
-                        className="rounded-2xl border border-[#eadfd6] bg-white p-4 text-left shadow-[0_4px_12px_rgba(50,35,25,0.05)] transition hover:-translate-y-0.5 hover:border-[#ff3e00]/40 disabled:opacity-60"
+                        className="flex items-center justify-between gap-2 rounded-2xl bg-[#4d80ff] p-4 text-left text-white shadow-[0_4px_0_#2f5fd6] transition active:translate-y-0.5 active:shadow-none disabled:opacity-60"
                     >
-                        <span className="block text-xl font-extrabold tabular-nums">{row.year}</span>
-                        <span className="mt-1 block text-xs font-semibold text-[#8b7d72]">{row.questions} questions</span>
-                        {row.papers.length > 1 && (
-                            <span className="mt-0.5 block text-[11px] font-bold text-[#ff3e00]">{row.papers.length} papers</span>
-                        )}
+                        <span className="min-w-0">
+                            <span className="block text-2xl font-extrabold tabular-nums">{row.year}</span>
+                            <span className="mt-1 block text-sm font-bold text-white/90">
+                                {row.questions} questions{row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
+                            </span>
+                        </span>
+                        <ChevronRight className="size-6 shrink-0 text-white" aria-hidden="true" />
                     </button>
                 ))}
             </div>
