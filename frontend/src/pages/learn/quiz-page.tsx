@@ -11,7 +11,7 @@ import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Star, Trophy, Volume2,
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
-import { LongQuestion } from '@/components/learn/long-question';
+import { QuestionDiagram } from '@/components/learn/question-diagram';
 import { PassageReader } from '@/components/learn/passage-reader';
 import { StreakScreen } from '@/components/learn/streak-screen';
 import { type Question, questionsFor } from '@/data/questions';
@@ -108,10 +108,13 @@ function startOrResume(key: string, subject: string) {
 function startFresh(key: string, subject: string) {
     const draft = readDraft(key);
     // A resumed quiz uses the shared heart pool as it is now, so a heart spent in another quiz is not double counted.
-    if (draft && draft.questions.length) return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false };
-    if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true };
+    if (draft && draft.questions.length) return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false, empty: false };
+    if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true, empty: false };
+    // Build the questions before spending a heart, so a subject with no questions costs nothing.
+    const questions = questionsFor(subject, QUESTION_COUNT);
+    if (!questions.length) return { draft: null, resumed: false, outOfHearts: false, empty: true };
     const fresh: Draft = {
-        questions: questionsFor(subject, QUESTION_COUNT),
+        questions,
         index: 0,
         selected: [],
         hearts: spendHeart(),
@@ -119,7 +122,7 @@ function startFresh(key: string, subject: string) {
         savedAt: Date.now(),
     };
     localStorage.setItem(key, JSON.stringify(fresh));
-    return { draft: fresh, resumed: false, outOfHearts: false };
+    return { draft: fresh, resumed: false, outOfHearts: false, empty: false };
 }
 
 export default function QuizPage() {
@@ -142,6 +145,7 @@ export default function QuizPage() {
     const [wild, setWild] = useState(start.draft?.wild ?? { skip: 2, half: 2 });
     const [hidden, setHidden] = useState<Set<number>>(new Set());
     const [outOfHearts, setOutOfHearts] = useState(start.outOfHearts);
+    const [empty] = useState(start.empty);
     const [resumeNotice, setResumeNotice] = useState(start.resumed);
     const [muted, setMutedState] = useState(isMuted);
     const [streakRun, setStreakRun] = useState(0);
@@ -282,7 +286,10 @@ export default function QuizPage() {
             setOutOfHearts(true);
             return;
         }
-        setQuestions(questionsFor(subject, QUESTION_COUNT));
+        // Check the questions before spending a heart, as startFresh does.
+        const next = questionsFor(subject, QUESTION_COUNT);
+        if (!next.length) return;
+        setQuestions(next);
         setHearts(spendHeart());
         setIndex(0);
         setSelected([]);
@@ -328,8 +335,8 @@ export default function QuizPage() {
     const progPercent = pageEnd > pageStart ? Math.round(((index - pageStart + 1) / (pageEnd - pageStart)) * 100) : 0;
 
     const display = getDisplayQuestion(q ?? null);
-    const isLongLayout = Boolean(q?.imageUrl);
-    const showScrollHint = Boolean(q) && hasLongQuestionContent(display.text, q?.options ?? [], isLongLayout) && scrollDismissedFor !== index;
+    const hasDiagram = Boolean(q?.imageUrl);
+    const showScrollHint = Boolean(q) && hasLongQuestionContent(display.text, q?.options ?? [], hasDiagram) && scrollDismissedFor !== index;
 
     const onScreenScroll = () => {
         if ((screenRef.current?.scrollTop ?? 0) > 18 && scrollDismissedFor !== index) setScrollDismissedFor(index);
@@ -453,18 +460,6 @@ export default function QuizPage() {
                                         <span className="scroll-hint-arrow" aria-hidden="true">↓</span>
                                     </div>
                                 )}
-                                {isLongLayout ? (
-                                    <LongQuestion
-                                        key={index}
-                                        questionNumber={q.questionNumber}
-                                        text={display.text}
-                                        imageUrl={q.imageUrl}
-                                        options={q.options}
-                                        getAnswerState={answerState as (idx: number) => '' | 'correct' | 'wrong'}
-                                        isAnswerDisabled={(idx) => answered || hidden.has(idx)}
-                                        onSelect={select}
-                                    />
-                                ) : (
                                     <div className={`${styles.questionContentLayout} question-content-layout${display.passage ? ' cloze-question-layout' : ''}`}>
                                         {display.passage && (
                                             <div className="cloze-desktop-passage" aria-label="Reading passage">
@@ -485,6 +480,7 @@ export default function QuizPage() {
                                                     className={styles.questionText}
                                                     dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
                                                 />
+                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                             </div>
                                             <div
                                                 key={`${questions[0]?.q}-${index}`}
@@ -512,7 +508,6 @@ export default function QuizPage() {
                                             </div>
                                         </div>
                                     </div>
-                                )}
                             </div>
                         </>
                     )}
@@ -552,7 +547,7 @@ export default function QuizPage() {
                                                 <article key={m.index} className={styles.aiMistakeItem}>
                                                     <div className={styles.aiMistakeNumber}>{m.index + 1}</div>
                                                     <div className={styles.aiMistakeBody}>
-                                                        <p className={styles.aiMistakeQuestion}>{m.question.q}</p>
+                                                        <p className={styles.aiMistakeQuestion}>{getDisplayQuestion(m.question).text}</p>
                                                         <div className={`${styles.aiAnswerRow} ${styles.aiAnswerWrong}`}>
                                                             <span>Your answer</span>
                                                             <strong>
@@ -713,6 +708,19 @@ export default function QuizPage() {
 
                 {showInstructions && display.fullDirections && (
                     <PassageReader kind="instructions" instructions={display.fullDirections} onClose={() => setShowInstructions(false)} />
+                )}
+
+                {empty && (
+                    <div className={styles.outOfHeartsScreen}>
+                        <div className={styles.oohCard}>
+                            <BookOpen className="size-10 text-[#4d80ff]" />
+                            <h2>No questions yet</h2>
+                            <p className={styles.oohSub}>Questions for this subject are coming soon.</p>
+                            <button className={styles.oohBack} onClick={goBack}>
+                                <ArrowLeft className="size-4" /> {backLabel}
+                            </button>
+                        </div>
+                    </div>
                 )}
 
                 {outOfHearts && (

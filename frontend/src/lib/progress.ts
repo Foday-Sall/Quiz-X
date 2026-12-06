@@ -34,56 +34,16 @@ export const HEART_REFILL_MS = 30 * 60 * 1000;
 export const key = () => `qx-learn:${currentUser()?.email ?? 'guest'}`;
 
 export function seed(): LearnState {
-    const now = Date.now();
-    const ago = (h: number) => new Date(now - h * 3600_000).toISOString();
     return {
         hearts: MAX_HEARTS,
         heartsRefillFrom: null,
-        xp: 240,
-        streak: 3,
-        lastPlayed: new Date(Date.now() - 86400_000).toISOString().slice(0, 10),
+        xp: 0,
+        streak: 0,
+        lastPlayed: null,
         examSystem: 'gabece',
         username: '',
-        completed: { 'english-parts-of-speech': 80, [topicsFor('maths')[0]?.id ?? 'x']: 70 },
-        attempts: [
-            { id: 'a1', subject: 'english', title: 'Parts of Speech', mode: 'topic', score: 8, totalQuestions: 10, completedAt: ago(3) },
-            {
-                id: 'a2',
-                subject: 'maths',
-                title: topicsFor('maths')[0]?.title ?? 'Maths',
-                mode: 'topic',
-                score: 7,
-                totalQuestions: 10,
-                completedAt: ago(26),
-            },
-            {
-                id: 'a3',
-                subject: 'science',
-                title: 'Past paper 2016',
-                mode: 'past-paper',
-                score: 4,
-                totalQuestions: 10,
-                completedAt: ago(50),
-            },
-            {
-                id: 'a4',
-                subject: 'english',
-                title: 'Past paper 2018',
-                mode: 'past-paper',
-                score: 31,
-                totalQuestions: 50,
-                completedAt: ago(75),
-            },
-            {
-                id: 'a5',
-                subject: 'maths',
-                title: 'Past paper 2015',
-                mode: 'past-paper',
-                score: 22,
-                totalQuestions: 40,
-                completedAt: ago(100),
-            },
-        ],
+        completed: {},
+        attempts: [],
     };
 }
 
