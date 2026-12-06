@@ -198,6 +198,7 @@ export const BANK: Record<string, Question[]> = {
 };
 
 export function questionsFor(subject: string, count = 8): Question[] {
-    const bank = BANK[subject] ?? BANK.science;
+    const bank = BANK[subject];
+    if (!bank) return [];
     return [...bank].sort(() => Math.random() - 0.5).slice(0, Math.min(count, bank.length));
 }
