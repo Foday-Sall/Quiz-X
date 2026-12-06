@@ -11,6 +11,7 @@ import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Star, Trophy, Volume2,
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
+import { ExitQuizDialog } from '@/components/learn/exit-quiz-dialog';
 import { QuestionDiagram } from '@/components/learn/question-diagram';
 import { PassageReader } from '@/components/learn/passage-reader';
 import { StreakScreen } from '@/components/learn/streak-screen';
@@ -663,25 +664,7 @@ export default function QuizPage() {
                     </dialog>
                 )}
 
-                {exitWarning && (
-                    <div className={styles.outOfHeartsScreen} role="presentation">
-                        <div className={styles.oohCard} role="alertdialog" aria-modal="true" aria-labelledby="exit-warning-title">
-                            <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
-                            <h2 id="exit-warning-title">Leave this quiz?</h2>
-                            <p>Your heart has already been used for this quiz.</p>
-                            <p className={styles.oohSub}>
-                                If you exit now, the heart will not be returned. Wrong answers can also use additional hearts. Hearts refill
-                                one at a time every 30 minutes.
-                            </p>
-                            <button className={`${styles.btn3d} ${styles.btnBlue}`} onClick={() => setExitWarning(false)}>
-                                Continue Quiz
-                            </button>
-                            <button className={styles.oohBack} onClick={goBack}>
-                                Exit Quiz
-                            </button>
-                        </div>
-                    </div>
-                )}
+                {exitWarning && <ExitQuizDialog onStay={() => setExitWarning(false)} onExit={goBack} />}
 
                 {engagement && (
                     <div className={`${styles.engagementToast} ${styles.engagementMaster}`} role="status" aria-live="polite">
