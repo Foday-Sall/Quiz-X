@@ -547,7 +547,7 @@ export default function QuizPage() {
                                                 <article key={m.index} className={styles.aiMistakeItem}>
                                                     <div className={styles.aiMistakeNumber}>{m.index + 1}</div>
                                                     <div className={styles.aiMistakeBody}>
-                                                        <p className={styles.aiMistakeQuestion}>{m.question.q}</p>
+                                                        <p className={styles.aiMistakeQuestion}>{getDisplayQuestion(m.question).text}</p>
                                                         <div className={`${styles.aiAnswerRow} ${styles.aiAnswerWrong}`}>
                                                             <span>Your answer</span>
                                                             <strong>
