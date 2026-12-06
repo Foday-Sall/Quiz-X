@@ -31,37 +31,19 @@
     animation: popOut 160ms ease-in both;
 }
 
-.art {
+.buddy {
     display: block;
-    width: 132px;
-    height: 104px;
-    margin: 0 auto 8px;
+    margin: 0 auto 4px;
 }
 
-.door {
-    fill: #e8f0fe;
-    stroke: #1a73e8;
-    stroke-width: 3;
-}
-
-.knob {
-    fill: #1a73e8;
-}
-
-.arrow path {
-    fill: none;
-    stroke: #1a73e8;
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    animation: nudge 1.6s ease-in-out infinite;
-}
-
-.heart {
-    fill: #ff3e00;
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: beat 1.2s ease-in-out infinite;
+.hint {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fff4e5;
+    color: #7c4a03;
+    font-size: 13px;
+    line-height: 1.45;
 }
 
 .title {
@@ -144,23 +126,11 @@
     to { opacity: 0; transform: translateY(8px) scale(0.95); }
 }
 
-@keyframes nudge {
-    0%, 100% { transform: translateX(0); }
-    50% { transform: translateX(6px); }
-}
-
-@keyframes beat {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.12); }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .scrim,
     .scrimClosing,
     .card,
-    .cardClosing,
-    .arrow path,
-    .heart {
+    .cardClosing {
         animation: none;
     }
 }
