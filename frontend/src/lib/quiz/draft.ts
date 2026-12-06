@@ -28,7 +28,8 @@ export function readDraft(key: string): Draft | null {
     // Drafts saved before the split kept their questions inline: move them to their own key.
     if (progress.questions) saveDraftQuestions(key, progress.questions);
     const questions = progress.questions ?? readJson<Question[]>(questionsKey(key));
-    return questions?.length ? { ...progress, questions } : null;
+    const inRange = Number.isInteger(progress.index) && progress.index >= 0 && progress.index < (questions?.length ?? 0);
+    return questions && inRange ? { ...progress, questions } : null;
 }
 
 export function clearDraft(key: string) {

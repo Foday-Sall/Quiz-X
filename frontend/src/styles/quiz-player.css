@@ -29,11 +29,6 @@
     display: none;
   }
 
-  .theme-green {
-    background-color: #52dd74;
-    background-image: repeating-conic-gradient(from 0deg at 50% 50%, #52dd74 0deg 10deg, #46ca66 10deg 20deg);
-  }
-
   .game-bg-texture {
     position: absolute;
     top: 0;
@@ -85,7 +80,6 @@
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.9);
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
-    backdrop-filter: blur(8px);
   }
 
   .game-btn-square {

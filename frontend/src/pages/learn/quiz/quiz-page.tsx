@@ -1,11 +1,3 @@
-/**
- * /learn/:subject/quiz — the quiz game.
- *
- * Starting a quiz uses one heart and every wrong answer uses another; at 0 hearts the quiz ends.
- * Two skip and two 50/50 lifelines per quiz. Three, six and ten correct answers in a row show a
- * badge toast. Passing (60%+) plays the win sound with confetti, and the first quiz of a new day
- * shows the day-streak screen. Leaving mid-quiz keeps your progress for next time.
- */
 import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -15,6 +7,7 @@ import { OutOfHearts } from '@/components/learn/quiz/out-of-hearts';
 import { StreakScreen } from '@/components/learn/quiz/streak-screen';
 import { useHeartCountdown } from '@/hooks/use-heart-countdown';
 import { useMuted } from '@/hooks/use-muted';
+import { usePageBackground } from '@/hooks/use-page-background';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { useTimeouts } from '@/hooks/use-timeouts';
 import { currentUser } from '@/lib/auth';
@@ -37,10 +30,13 @@ import { useQuizGame } from './use-quiz-game';
 import { useScrollHint } from './use-scroll-hint';
 import styles from './quiz-page.module.css';
 
+const PAGE_GREEN = '#52dd74';
+
 export default function QuizPage() {
     const { subject = '' } = useParams();
     const [route] = useState(() => readQuizRoute(subject, location.search));
     usePageMeta(`${route.title} - Quiz Gm`, 'Quiz Gm practice quiz');
+    usePageBackground(PAGE_GREEN);
 
     const game = useQuizGame(route);
     const countdown = useHeartCountdown(game.outOfHearts);
@@ -73,8 +69,9 @@ export default function QuizPage() {
             <div
                 ref={scroll.ref}
                 onScroll={scroll.onScroll}
-                className={`${styles.quizGameScreen} ${styles.themeGreen} quiz-game-screen theme-green`}
+                className={`${styles.quizGameScreen} quiz-game-screen`}
             >
+                <div className={styles.gameBgRays} />
                 <div className={styles.gameBgTexture} />
                 <div className={styles.gameUiWrapper}>
                     <QuizTopBar

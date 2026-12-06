@@ -18,6 +18,9 @@ export function startOrResume(key: string, subject: string, source: Question[] |
     return start;
 }
 
+/** Forgets a started quiz so opening it again later starts from the current state. */
+export const forgetStart = (key: string) => void startedThisLoad.delete(key);
+
 function begin(key: string, subject: string, source: Question[] | null): QuizStart {
     const { hearts } = loadState();
     const saved = readDraft(key);

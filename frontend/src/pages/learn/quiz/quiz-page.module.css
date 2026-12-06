@@ -8,12 +8,6 @@
     --gm-text-dark: #333333;
 }
 
-html,
-body {
-    background-color: #52dd74;
-}
-
-/* The original quiz page sets Nunito on <body>; the quiz screen and its pop-ups inherit it. */
 .root .quiz-game-screen {
     font-family: 'Nunito', sans-serif;
     position: fixed;
@@ -33,9 +27,13 @@ body {
     display: none;
 }
 
-.root .theme-green {
-    background-color: #52dd74;
+.root .game-bg-rays {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
     background-image: repeating-conic-gradient(from 0deg at 50% 50%, #52dd74 0deg 10deg, #46ca66 10deg 20deg);
+    transform: translateZ(0);
 }
 
 .root .game-bg-texture {
@@ -89,7 +87,6 @@ body {
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.9);
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
-    backdrop-filter: blur(8px);
 }
 
 .root .game-btn-square {

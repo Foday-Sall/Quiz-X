@@ -8,6 +8,7 @@ import {
     awardBadge,
     clearDraft,
     countCorrect,
+    forgetStart,
     freshLifelines,
     QUESTION_COUNT,
     saveDraftProgress,
@@ -59,6 +60,7 @@ export function useQuizGame(route: QuizRoute) {
     const [confetti, setConfetti] = useState(false);
 
     useEffect(preloadSounds, []);
+    useEffect(() => () => forgetStart(route.draftKey), [route.draftKey]);
 
     useEffect(() => {
         if (result || outOfHearts || !questions.length) return;
@@ -116,6 +118,16 @@ export function useQuizGame(route: QuizRoute) {
         // Layered just after the correct-answer sound.
         later(() => playSound(sound, volume, 0.96 + Math.random() * 0.08), 140);
     };
+
+    // A quiz closed in the moment between answering and the next question comes back already answered.
+    // Nothing would move it on, so the screen would stay frozen on that question.
+    useEffect(() => {
+        if (start.status !== 'resumed' || !question || selected[index] === undefined) return;
+        const wrong = selected[index] !== question.answer;
+        if (wrong && hearts <= 0) later(() => finish(selected), NEXT_AFTER_WRONG_MS);
+        else advance(selected, wrong ? NEXT_AFTER_WRONG_MS : NEXT_AFTER_CORRECT_MS);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const select = (choice: number) => {
         if (!canAct || !question) return;
