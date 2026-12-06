@@ -19,6 +19,12 @@ const SUBSCRIPT: Record<string, string> = {
     a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', u: 'ᵤ', v: 'ᵥ', x: 'ₓ',
 };
 
+/** Fractions that have a single-character form. */
+const VULGAR: Record<string, string> = {
+    '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘',
+    '1/6': '⅙', '5/6': '⅚', '1/7': '⅐', '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞', '1/9': '⅑', '1/10': '⅒',
+};
+
 const SYMBOLS: Record<string, string> = {
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π',
     rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω', eta: 'η', nu: 'ν',
@@ -109,6 +115,12 @@ export function paperText(raw: string | null | undefined): string {
         s = s.replace(/\\+sqrt\s*\{([^{}]*)\}/g, '√($1)');
         s = s.replace(/\\+frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
     }
+    // Simple fractions become one character: "5 (1)/(4)" reads 5¼ and "(1)/(3)" reads ⅓.
+    s = s.replace(/(\d)\s*\((\d+)\)\/\((\d+)\)/g, (m, whole: string, n: string, d: string) => {
+        const glyph = VULGAR[`${n}/${d}`];
+        return glyph ? whole + glyph : m;
+    });
+    s = s.replace(/\((\d+)\)\/\((\d+)\)/g, (m, n: string, d: string) => VULGAR[`${n}/${d}`] ?? m);
     // Any root still written with braces, such as √{(2GM)/(R)}, gets brackets.
     s = s.replace(/√\{([^{}]*)\}/g, '√($1)').replace(/\\+sqrt/g, '√');
     s = s.replace(/\\n/g, ' ');
