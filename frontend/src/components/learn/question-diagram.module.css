@@ -1,3 +1,18 @@
+.icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px auto;
+    padding: 6px 12px;
+    border: 1px solid #d8deea;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #3761cc;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
 .thumb {
     display: block;
     width: 100%;

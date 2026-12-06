@@ -22,6 +22,7 @@ import { pctOf } from '@/lib/format';
 import { getDisplayQuestion, hasLongQuestionContent, renderQuestionText } from '@/lib/question-display';
 import { renderMathText } from '@/lib/math';
 import { loadState, nextHeartInSeconds, recordAttempt, spendHeart } from '@/lib/progress';
+import { readPaperCache } from '@/lib/papers';
 import { isMuted, playSound, preloadSounds, setMuted } from '@/lib/sounds';
 import '@/styles/app.css';
 import '@/styles/quiz-player.css';
@@ -97,21 +98,21 @@ function formatCountdown(seconds: number) {
 const startedThisLoad = new Map<string, ReturnType<typeof startFresh>>();
 
 /** Restores an unfinished quiz, or starts a new one (which uses a heart). */
-function startOrResume(key: string, subject: string) {
+function startOrResume(key: string, subject: string, source: Question[] | null) {
     const cached = startedThisLoad.get(key);
     if (cached) return cached;
-    const value = startFresh(key, subject);
+    const value = startFresh(key, subject, source);
     startedThisLoad.set(key, value);
     return value;
 }
 
-function startFresh(key: string, subject: string) {
+function startFresh(key: string, subject: string, source: Question[] | null) {
     const draft = readDraft(key);
     // A resumed quiz uses the shared heart pool as it is now, so a heart spent in another quiz is not double counted.
     if (draft && draft.questions.length) return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false, empty: false };
     if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true, empty: false };
     // Build the questions before spending a heart, so a subject with no questions costs nothing.
-    const questions = questionsFor(subject, QUESTION_COUNT);
+    const questions = source ?? questionsFor(subject, QUESTION_COUNT);
     if (!questions.length) return { draft: null, resumed: false, outOfHearts: false, empty: true };
     const fresh: Draft = {
         questions,
@@ -130,14 +131,17 @@ export default function QuizPage() {
     const params = new URLSearchParams(location.search);
     const topic = findTopic(params.get('topic') ?? '');
     const mode = params.get('mode') === 'past-paper' ? 'past-paper' : topic ? 'topic' : 'practice';
+    // A past paper plays the questions loaded for the paper the player picked.
+    const paperId = params.get('paper') ?? '';
+    const paperCache = mode === 'past-paper' && paperId ? readPaperCache(paperId) : null;
     const fromTab = params.get('from') === 'quiz' || mode === 'past-paper' ? 'quiz' : 'home';
     const backHref = topic ? `/learn/${subject}?from=${fromTab}` : `/learn?tab=${fromTab}`;
     const backLabel = topic ? 'Back to topics' : 'Back to Learn';
-    const title = topic?.title ?? (mode === 'past-paper' ? 'Past paper' : 'Practice');
-    const key = draftKey(subject, topic?.id ?? mode);
+    const title = topic?.title ?? (mode === 'past-paper' ? (paperCache ? `Past paper ${paperCache.year}` : 'Past paper') : 'Practice');
+    const key = draftKey(subject, topic?.id ?? (paperCache ? `paper-${paperId}` : mode));
     usePageMeta(`${title} - Quiz Gm`, 'Quiz Gm practice quiz');
 
-    const [start] = useState(() => startOrResume(key, subject));
+    const [start] = useState(() => startOrResume(key, subject, paperCache?.questions ?? null));
     const [questions, setQuestions] = useState<Question[]>(start.draft?.questions ?? []);
     const [index, setIndex] = useState(start.draft?.index ?? 0);
     const [selected, setSelected] = useState<Answers>(start.draft?.selected ?? []);
@@ -287,7 +291,7 @@ export default function QuizPage() {
             return;
         }
         // Check the questions before spending a heart, as startFresh does.
-        const next = questionsFor(subject, QUESTION_COUNT);
+        const next = paperCache?.questions ?? questionsFor(subject, QUESTION_COUNT);
         if (!next.length) return;
         setQuestions(next);
         setHearts(spendHeart());
@@ -475,12 +479,12 @@ export default function QuizPage() {
                                         )}
                                         <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
                                             <div className={`${styles.gameQBox} game-q-box`}>
+                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                                 {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
                                                 <div
                                                     className={styles.questionText}
                                                     dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
                                                 />
-                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                             </div>
                                             <div
                                                 key={`${questions[0]?.q}-${index}`}
