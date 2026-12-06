@@ -12,6 +12,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
 import { ExitQuizDialog } from '@/components/learn/exit-quiz-dialog';
+import { HeartBuddy, moodForScore } from '@/components/learn/heart-buddy';
+import { OutOfHearts } from '@/components/learn/out-of-hearts';
 import { QuestionDiagram } from '@/components/learn/question-diagram';
 import { PassageReader } from '@/components/learn/passage-reader';
 import { StreakScreen } from '@/components/learn/streak-screen';
@@ -88,10 +90,20 @@ function awardBadge(badge: string) {
     }
 }
 
-function formatCountdown(seconds: number) {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
+/** A random set of `size` questions from a paper, kept in paper order. 0 means the whole paper. */
+function pickRound(questions: Question[], size: number): Question[] {
+    if (size <= 0 || size >= questions.length) return questions;
+    const picked = new Set<number>();
+    while (picked.size < size) picked.add(Math.floor(Math.random() * questions.length));
+    return [...picked].sort((a, b) => a - b).map((i) => questions[i]);
+}
+
+/** A heading that fits the score: celebrate high scores, encourage low ones. */
+function resultTitle(percent: number) {
+    if (percent >= 80) return 'Outstanding!';
+    if (percent >= PASS_PERCENT) return 'Nice work';
+    if (percent >= 40) return 'Getting there';
+    return 'Keep going';
 }
 
 // React StrictMode runs state initialisers twice in development. Remember this page load's start,
@@ -110,7 +122,8 @@ function startOrResume(key: string, subject: string, source: Question[] | null) 
 function startFresh(key: string, subject: string, source: Question[] | null) {
     const draft = readDraft(key);
     // A resumed quiz uses the shared heart pool as it is now, so a heart spent in another quiz is not double counted.
-    if (draft && draft.questions.length) return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false, empty: false };
+    if (draft && draft.questions.length)
+        return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false, empty: false };
     if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true, empty: false };
     // Build the questions before spending a heart, so a subject with no questions costs nothing.
     const questions = source ?? questionsFor(subject, QUESTION_COUNT);
@@ -135,14 +148,19 @@ export default function QuizPage() {
     // A past paper plays the questions loaded for the paper the player picked.
     const paperId = params.get('paper') ?? '';
     const paperCache = mode === 'past-paper' && paperId ? readPaperCache(paperId) : null;
+    // The player can choose a shorter round (10/20/30 questions) from a full paper.
+    const roundSize = Number(params.get('count')) || 0;
+    const roundTag = paperCache && roundSize > 0 && roundSize < paperCache.questions.length ? `-n${roundSize}` : '';
     const fromTab = params.get('from') === 'quiz' || mode === 'past-paper' ? 'quiz' : 'home';
     const backHref = topic ? `/learn/${subject}?from=${fromTab}` : `/learn?tab=${fromTab}`;
     const backLabel = topic ? 'Back to topics' : 'Back to Learn';
     const title = topic?.title ?? (mode === 'past-paper' ? (paperCache ? `Past paper ${paperCache.year}` : 'Past paper') : 'Practice');
-    const key = draftKey(subject, topic?.id ?? (paperCache ? `paper-${paperId}` : mode));
+    const key = draftKey(subject, topic?.id ?? (paperCache ? `paper-${paperId}${roundTag}` : mode));
     usePageMeta(`${title} - Quiz Gm`, 'Quiz Gm practice quiz');
 
-    const [start] = useState(() => startOrResume(key, subject, paperCache?.questions ?? null));
+    const [start] = useState(() =>
+        startOrResume(key, subject, paperCache ? pickRound(paperCache.questions, roundTag ? roundSize : 0) : null),
+    );
     const [questions, setQuestions] = useState<Question[]>(start.draft?.questions ?? []);
     const [index, setIndex] = useState(start.draft?.index ?? 0);
     const [selected, setSelected] = useState<Answers>(start.draft?.selected ?? []);
@@ -292,7 +310,7 @@ export default function QuizPage() {
             return;
         }
         // Check the questions before spending a heart, as startFresh does.
-        const next = paperCache?.questions ?? questionsFor(subject, QUESTION_COUNT);
+        const next = paperCache ? pickRound(paperCache.questions, roundTag ? roundSize : 0) : questionsFor(subject, QUESTION_COUNT);
         if (!next.length) return;
         setQuestions(next);
         setHearts(spendHeart());
@@ -421,17 +439,35 @@ export default function QuizPage() {
                                                 </div>
                                             )}
                                             {display.passage && display.fullDirections ? (
-                                                <button className="question-reader-button" type="button" aria-label="Read passage and instructions" title="Read passage and instructions" onClick={() => setShowPassage(true)}>
+                                                <button
+                                                    className="question-reader-button"
+                                                    type="button"
+                                                    aria-label="Read passage and instructions"
+                                                    title="Read passage and instructions"
+                                                    onClick={() => setShowPassage(true)}
+                                                >
                                                     <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
                                                     <span className="reader-button-label">Read</span>
                                                 </button>
                                             ) : display.passage ? (
-                                                <button className="question-reader-button" type="button" aria-label="Read passage" title="Read passage" onClick={() => setShowPassage(true)}>
+                                                <button
+                                                    className="question-reader-button"
+                                                    type="button"
+                                                    aria-label="Read passage"
+                                                    title="Read passage"
+                                                    onClick={() => setShowPassage(true)}
+                                                >
                                                     <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
                                                     <span className="reader-button-label">Read passage</span>
                                                 </button>
                                             ) : display.fullDirections ? (
-                                                <button className="question-reader-button" type="button" aria-label="Read instructions" title="Read instructions" onClick={() => setShowInstructions(true)}>
+                                                <button
+                                                    className="question-reader-button"
+                                                    type="button"
+                                                    aria-label="Read instructions"
+                                                    title="Read instructions"
+                                                    onClick={() => setShowInstructions(true)}
+                                                >
                                                     <BookOpen size={15} strokeWidth={2.4} aria-hidden="true" />
                                                     <span className="reader-button-label">Read instructions</span>
                                                 </button>
@@ -462,57 +498,58 @@ export default function QuizPage() {
                                 {showScrollHint && (
                                     <div className="scroll-hint" role="status" aria-live="polite">
                                         <span>Scroll for more</span>
-                                        <span className="scroll-hint-arrow" aria-hidden="true">↓</span>
+                                        <span className="scroll-hint-arrow" aria-hidden="true">
+                                            ↓
+                                        </span>
                                     </div>
                                 )}
-                                    <div className={`${styles.questionContentLayout} question-content-layout${display.passage ? ' cloze-question-layout' : ''}`}>
-                                        {display.passage && (
-                                            <div className="cloze-desktop-passage" aria-label="Reading passage">
-                                                <div className="cloze-panel-heading">
-                                                    <span>Reading passage</span>
-                                                    <strong>Gap {display.gapNumber}</strong>
-                                                </div>
-                                                <div
-                                                    className="cloze-desktop-passage-text"
-                                                    dangerouslySetInnerHTML={{ __html: renderMathText(display.passage) }}
-                                                />
-                                            </div>
-                                        )}
-                                        <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
-                                            <div className={`${styles.gameQBox} game-q-box`}>
-                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
-                                                {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
-                                                <div
-                                                    className={styles.questionText}
-                                                    dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
-                                                />
+                                <div
+                                    className={`${styles.questionContentLayout} question-content-layout${display.passage ? ' cloze-question-layout' : ''}`}
+                                >
+                                    {display.passage && (
+                                        <div className="cloze-desktop-passage" aria-label="Reading passage">
+                                            <div className="cloze-panel-heading">
+                                                <span>Reading passage</span>
+                                                <strong>Gap {display.gapNumber}</strong>
                                             </div>
                                             <div
-                                                key={`${questions[0]?.q}-${index}`}
-                                                className={`${styles.gameAnswersGrid} game-answers-grid`}
-                                            >
-                                                {q.options.map((option, idx) => {
-                                                    const st = answerState(idx);
-                                                    const isHidden = hidden.has(idx);
-                                                    return (
-                                                        <button
-                                                            key={idx}
-                                                            className={`${styles.answerBtn} answer-btn ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight} shake-left-right correct` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate} vibrate wrong` : ''}`}
-                                                            disabled={answered || isHidden}
-                                                            onClick={() => select(idx)}
-                                                            aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
-                                                        >
-                                                            <span className={styles.answerCircle} aria-hidden="true" />
-                                                            <span
-                                                                className={`${styles.answerText} answer-text`}
-                                                                dangerouslySetInnerHTML={{ __html: renderMathText(option) }}
-                                                            />
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
+                                                className="cloze-desktop-passage-text"
+                                                dangerouslySetInnerHTML={{ __html: renderMathText(display.passage) }}
+                                            />
+                                        </div>
+                                    )}
+                                    <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
+                                        <div className={`${styles.gameQBox} game-q-box`}>
+                                            {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
+                                            {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
+                                            <div
+                                                className={styles.questionText}
+                                                dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
+                                            />
+                                        </div>
+                                        <div key={`${questions[0]?.q}-${index}`} className={`${styles.gameAnswersGrid} game-answers-grid`}>
+                                            {q.options.map((option, idx) => {
+                                                const st = answerState(idx);
+                                                const isHidden = hidden.has(idx);
+                                                return (
+                                                    <button
+                                                        key={idx}
+                                                        className={`${styles.answerBtn} answer-btn ${st === 'correct' ? `${styles.correct} ${styles.shakeLeftRight} shake-left-right correct` : ''} ${st === 'wrong' || isHidden ? `${styles.wrong} ${styles.vibrate} vibrate wrong` : ''}`}
+                                                        disabled={answered || isHidden}
+                                                        onClick={() => select(idx)}
+                                                        aria-label={`Answer ${String.fromCharCode(65 + idx)}: ${option}`}
+                                                    >
+                                                        <span className={styles.answerCircle} aria-hidden="true" />
+                                                        <span
+                                                            className={`${styles.answerText} answer-text`}
+                                                            dangerouslySetInnerHTML={{ __html: renderMathText(option) }}
+                                                        />
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
+                                </div>
                             </div>
                         </>
                     )}
@@ -587,13 +624,13 @@ export default function QuizPage() {
                                     <div className={styles.aiResultHeading}>
                                         <div>
                                             <span className={styles.aiResultKicker}>QUIZ COMPLETE</span>
-                                            <h2 className={styles.aiResultTitle}>{result.passed ? 'Nice work' : 'Keep going'}</h2>
+                                            <h2 className={styles.aiResultTitle}>{resultTitle(result.accuracy)}</h2>
                                             <p className={styles.aiResultTopic}>
                                                 {subject.charAt(0).toUpperCase() + subject.slice(1)}
                                                 {mode === 'past-paper' ? ' · Past paper' : ' practice session'}
                                             </p>
                                         </div>
-                                        <Trophy className={`${styles.aiResultTrophy} ${result.passed ? '' : styles.aiResultTrophyMuted}`} />
+                                        <HeartBuddy mood={moodForScore(result.accuracy)} size={112} className={styles.aiResultBuddy} />
                                     </div>
                                     <div className={styles.aiScoreLayout}>
                                         <div
@@ -711,25 +748,13 @@ export default function QuizPage() {
                 )}
 
                 {outOfHearts && (
-                    <div className={styles.outOfHeartsScreen}>
-                        <div className={styles.oohCard}>
-                            <Heart className="size-10 text-[#ff3e00]" fill="#ff3e00" />
-                            <h2>You're out of hearts!</h2>
-                            <p>
-                                {countdown > 0 ? (
-                                    <>
-                                        Next heart in <strong>{formatCountdown(countdown)}</strong>
-                                    </>
-                                ) : (
-                                    'Hearts are refilling...'
-                                )}
-                            </p>
-                            <p className={styles.oohSub}>Wait for a refill (1 heart every 30 min).</p>
-                            <button className={styles.oohBack} onClick={goBack}>
-                                <ArrowLeft className="size-4" /> {backLabel}
-                            </button>
-                        </div>
-                    </div>
+                    <OutOfHearts
+                        countdown={countdown}
+                        hearts={Math.max(0, hearts)}
+                        backLabel={backLabel}
+                        onBack={goBack}
+                        onPlay={() => window.location.reload()}
+                    />
                 )}
             </div>
         </div>

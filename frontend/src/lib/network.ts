@@ -20,6 +20,12 @@ export interface RequestOptions extends RequestInit {
 }
 
 const RETRY_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+
+/** Requests slower than this count as a sign of a slow connection. */
+const SLOW_MS = 4000;
+/** Fires 'slow' or 'fast' after each request, so the connection banner can react to real speed. */
+export const connectionSignals = new EventTarget();
+const signal = (type: 'slow' | 'fast') => connectionSignals.dispatchEvent(new Event(type));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Fetch with a timeout, retrying network failures and temporary server errors with backoff (0.5s, 1s, ...). */
@@ -31,17 +37,22 @@ export async function requestWithRetry(url: string, options: RequestOptions = {}
         if (attempt > 0) await sleep(500 * 2 ** (attempt - 1));
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const started = performance.now();
         let res: Response;
         try {
             res = await fetch(url, { ...init, signal: controller.signal });
         } catch (error) {
             clearTimeout(timer);
+            if (error instanceof Error && error.name === 'AbortError') signal('slow');
             if (typeof navigator !== 'undefined' && navigator.onLine === false) lastError = new NetworkError('offline');
             else if (error instanceof Error && error.name === 'AbortError') lastError = new NetworkError('timeout');
             else lastError = new NetworkError('unknown');
             continue;
         }
         clearTimeout(timer);
+        const took = performance.now() - started;
+        if (took > SLOW_MS) signal('slow');
+        else if (took < SLOW_MS / 3) signal('fast');
         if (res.ok) return res;
         if (res.status === 401) throw new NetworkError('auth', 401);
         lastError = new NetworkError('server', res.status);

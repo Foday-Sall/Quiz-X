@@ -764,7 +764,8 @@ body {
     line-height: 1.24;
     letter-spacing: 0.01em;
     font-variant-ligatures: none;
-}.root .answer-text.compact-formula {
+}
+.root .answer-text.compact-formula {
     white-space: normal;
 }
 .root .answer-text {
@@ -894,6 +895,22 @@ body {
 }
 .root .ai-result-trophy-muted {
     color: #4d80ff;
+}
+.root .ai-result-buddy {
+    flex: 0 0 auto;
+    margin: -22px -8px -10px 0;
+    animation: ai-buddy-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes ai-buddy-in {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.6) rotate(-8deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .root .ai-result-buddy {
+        animation: none;
+    }
 }
 .root .ai-result-close {
     display: grid;

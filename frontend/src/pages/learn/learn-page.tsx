@@ -4,6 +4,7 @@ import quizIcon from '@/assets/icons/nav/quiz.svg';
 import trophyIcon from '@/assets/icons/nav/trophy.svg';
 import { Flame, Heart, Star } from 'lucide-react';
 import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
+import { OutOfHearts } from '@/components/learn/out-of-hearts';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
@@ -213,37 +214,13 @@ export default function LearnPage() {
                 )}
 
                 {showHeartsModal && (
-                    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-                        <div
-                            className={`${styles.dialogBackdrop} absolute inset-0 bg-black/50 backdrop-blur-sm`}
-                            onClick={() => setShowHeartsModal(false)}
-                        />
-                        <div className={`${styles.dialogCard} relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl`}>
-                            <div className="mb-3 flex justify-center">
-                                <div className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#050505] bg-[#fff0f0] shadow-[3px_3px_0_#050505]">
-                                    <Heart className="size-8 text-[#ff3e00]" fill="currentColor" aria-hidden="true" />
-                                </div>
-                            </div>
-                            <h2 className="mb-1 text-xl font-extrabold text-[#050505]">You're out of hearts!</h2>
-                            <p className="mb-4 text-sm text-gray-500">
-                                Wait for a free heart to refill. One heart comes back every 30 minutes.
-                            </p>
-                            <div className="mb-4 rounded-xl border-2 border-[#050505] bg-[#f5f5f0] p-3">
-                                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#4a4a4a]">Next heart in</p>
-                                <p className="text-2xl font-extrabold tabular-nums text-[#ff3e00]">
-                                    {Math.floor(refillSeconds / 60)}:{String(refillSeconds % 60).padStart(2, '0')}
-                                </p>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <button
-                                    onClick={() => setShowHeartsModal(false)}
-                                    className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
-                                >
-                                    I'll wait
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    <OutOfHearts
+                        countdown={refillSeconds}
+                        hearts={Math.max(0, state.hearts)}
+                        backLabel="I'll wait"
+                        onBack={() => setShowHeartsModal(false)}
+                        onPlay={() => setShowHeartsModal(false)}
+                    />
                 )}
             </div>
         </div>

@@ -1,12 +1,14 @@
-import { ArrowLeft, ChevronRight, FileText, GraduationCap, Lock } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, FileText, GraduationCap, Lock, Search, Shuffle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PickerSheet } from '@/components/picker-sheet';
 import { PAPER_SUBJECTS } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import { useToast } from '@/hooks/use-toast';
 import { fetchPapers, loadPaper, type PaperSummary } from '@/lib/papers';
 import { userMessage } from '@/lib/network';
 import '@/styles/app.css';
+import styles from './papers-page.module.css';
 
 /* Past paper chooser: pick a subject and paper, then play it in the original quiz. */
 
@@ -54,7 +56,9 @@ export default function PapersPage() {
                             className="flex max-w-full items-center gap-1 truncate text-xl font-normal text-[#202124] hover:underline"
                         >
                             <span className="truncate">{label}</span>
-                            <span aria-hidden="true" className="text-sm text-[#1a73e8]">▾</span>
+                            <span aria-hidden="true" className="text-sm text-[#1a73e8]">
+                                ▾
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -135,6 +139,14 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     const [opening, setOpening] = useState<number | null>(null);
     const [year, setYear] = useState<number | null>(null);
     const [attempt, setAttempt] = useState(0);
+    const toast = useToast();
+    const [query, setQuery] = useState('');
+    const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
+    const [count, setCountState] = useState<QuestionCount>(readCount);
+    const setCount = (value: QuestionCount) => {
+        setCountState(value);
+        saveCount(value);
+    };
 
     useEffect(() => {
         let alive = true;
@@ -150,9 +162,11 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
         setOpening(paper.id);
         try {
             await loadPaper(slug, paper);
-            navigate(`/learn/${slug}/quiz?mode=past-paper&paper=${paper.id}&from=quiz`);
+            const size = count === 'all' || count >= paper.questions ? '' : `&count=${count}`;
+            navigate(`/learn/${slug}/quiz?mode=past-paper&paper=${paper.id}${size}&from=quiz`);
         } catch (e) {
-            setError(userMessage(e));
+            // Keep the list on screen; just say what went wrong so the player can tap again.
+            toast.show(`${userMessage(e)} Tap the paper to try again.`);
             setOpening(null);
         }
     };
@@ -172,73 +186,207 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     if (!papers) return <Loading />;
     if (papers.length === 0) return <Notice text="No objective papers for this subject yet." onBack={onBack} />;
 
-    const years = groupByYear(papers);
-    const chosen = year === null ? null : years.find((row) => row.year === year) ?? null;
+    const years = sortYears(groupByYear(papers), order).filter((row) => matches(row, query));
+    const chosen = year === null ? null : (groupByYear(papers).find((row) => row.year === year) ?? null);
+    const begin = (paper: PaperSummary) => {
+        if (opening === null) void open(paper);
+    };
 
     if (chosen) {
         return (
-            <section>
+            <section className={styles.fadeUp}>
                 <div className="mb-4 flex items-center justify-between">
                     <button type="button" onClick={() => setYear(null)} className="text-sm font-medium text-[#1a73e8] hover:underline">
                         ← All years
                     </button>
                     <p className="text-sm font-medium text-[#5f6368]">{chosen.year}</p>
                 </div>
-                <div className="grid gap-3">
+                <CountPicker value={count} onChange={setCount} />
+                <div className="mt-4 grid gap-3">
                     {chosen.papers.map((paper, index) => (
                         <button
                             key={paper.id}
                             type="button"
                             disabled={opening !== null}
-                            onClick={() => open(paper)}
-                            className={`${CARD} ${HOVER_CARD} flex items-center gap-4 p-4 text-left`}
+                            onClick={() => begin(paper)}
+                            style={{ animationDelay: `${index * 50}ms` }}
+                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} flex items-center gap-4 p-4 text-left`}
                         >
                             <span className={ICON_BUBBLE}>
                                 <span className="text-sm font-medium">{index + 1}</span>
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-[#202124]">{paperLabel(paper, chosen.papers.length)}</span>
+                                <span className="block truncate text-sm font-medium text-[#202124]">
+                                    {paperLabel(paper, chosen.papers.length)}
+                                </span>
                                 <span className="mt-1 inline-block">
-                                    <span className={CHIP}>{paper.questions} questions</span>
+                                    <span className={CHIP}>{questionLabel(paper.questions, count)}</span>
                                 </span>
                             </span>
-                            <ChevronRight className="size-5 text-[#5f6368]" />
+                            {opening === paper.id ? (
+                                <span className={styles.spinner} aria-label="Opening" />
+                            ) : (
+                                <ChevronRight className="size-5 text-[#5f6368]" />
+                            )}
                         </button>
                     ))}
                 </div>
-                {opening !== null && <p className="mt-4 text-center text-sm text-[#5f6368]">Loading paper…</p>}
             </section>
         );
     }
 
+    const random = () => {
+        const all = groupByYear(papers);
+        const row = all[Math.floor(Math.random() * all.length)];
+        if (!row) return;
+        if (row.papers.length === 1) begin(row.papers[0]);
+        else setYear(row.year);
+    };
+
     return (
-        <section>
-            <div className="mb-4 flex items-center justify-between">
+        <section className={styles.fadeUp}>
+            <div className="mb-3 flex items-center justify-between">
                 <p className="text-base font-medium text-[#202124]">Pick a year</p>
                 <button type="button" onClick={onBack} className="text-sm font-medium text-[#1a73e8] hover:underline">
                     Change type
                 </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {years.map((row) => (
+
+            <label className={styles.search}>
+                <Search className="size-5 shrink-0 text-[#5f6368]" aria-hidden="true" />
+                <input
+                    type="search"
+                    inputMode="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search papers, e.g. 2019"
+                    aria-label="Search past papers"
+                />
+                {query && (
+                    <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className={styles.clear}>
+                        <X className="size-4" />
+                    </button>
+                )}
+            </label>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                {(['newest', 'oldest'] as const).map((value) => (
                     <button
-                        key={row.year}
+                        key={value}
                         type="button"
-                        disabled={opening !== null}
-                        onClick={() => (row.papers.length === 1 ? open(row.papers[0]) : setYear(row.year))}
-                        className={`${CARD} ${HOVER_CARD} flex flex-col items-start gap-2 p-4 text-left`}
+                        aria-pressed={order === value}
+                        onClick={() => setOrder(value)}
+                        className={`${styles.chip} ${order === value ? styles.chipOn : ''}`}
                     >
-                        <span className="text-2xl font-normal tabular-nums text-[#202124]">{row.year}</span>
-                        <span className={CHIP}>
-                            {row.questions} questions
-                            {row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
-                        </span>
+                        {order === value && <Check className="size-4" aria-hidden="true" />}
+                        {value === 'newest' ? 'Newest first' : 'Oldest first'}
+                    </button>
+                ))}
+                <button type="button" onClick={random} disabled={opening !== null} className={`${styles.chip} ${styles.chipAccent}`}>
+                    <Shuffle className="size-4" aria-hidden="true" /> Surprise me
+                </button>
+            </div>
+
+            <div className="mt-4">
+                <CountPicker value={count} onChange={setCount} />
+            </div>
+
+            {years.length === 0 ? (
+                <div className={`${CARD} mt-4 p-8 text-center`}>
+                    <p className="text-sm text-[#5f6368]">No papers match “{query}”.</p>
+                    <button type="button" onClick={() => setQuery('')} className="mt-3 text-sm font-medium text-[#1a73e8] hover:underline">
+                        Clear search
+                    </button>
+                </div>
+            ) : (
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {years.map((row, index) => (
+                        <button
+                            key={row.year}
+                            type="button"
+                            disabled={opening !== null}
+                            onClick={() => (row.papers.length === 1 ? begin(row.papers[0]) : setYear(row.year))}
+                            style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} relative flex flex-col items-start gap-2 p-4 text-left`}
+                        >
+                            <span className="text-2xl font-normal tabular-nums text-[#202124]">{row.year}</span>
+                            <span className={CHIP}>
+                                {questionLabel(row.questions, count)}
+                                {row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
+                            </span>
+                            {row.papers.some((paper) => paper.id === opening) && (
+                                <span className={`${styles.spinner} absolute top-4 right-4`} aria-label="Opening" />
+                            )}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+}
+
+/** How many questions to play from a paper. Remembered on this device. */
+function CountPicker({ value, onChange }: { value: QuestionCount; onChange: (value: QuestionCount) => void }) {
+    return (
+        <div>
+            <p className="mb-2 px-1 text-sm text-[#5f6368]">Questions per round</p>
+            <div className={styles.segmented} role="radiogroup" aria-label="Questions per round">
+                {COUNTS.map((option) => (
+                    <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={value === option}
+                        onClick={() => onChange(option)}
+                        className={`${styles.segment} ${value === option ? styles.segmentOn : ''}`}
+                    >
+                        {value === option && <Check className="size-4" aria-hidden="true" />}
+                        {option === 'all' ? 'All' : option}
                     </button>
                 ))}
             </div>
-            {opening !== null && <p className="mt-4 text-center text-sm text-[#5f6368]">Loading paper…</p>}
-        </section>
+        </div>
     );
+}
+
+type QuestionCount = 10 | 20 | 30 | 'all';
+const COUNTS: QuestionCount[] = [10, 20, 30, 'all'];
+const COUNT_KEY = 'qx-paper-count';
+
+function readCount(): QuestionCount {
+    try {
+        const saved = localStorage.getItem(COUNT_KEY);
+        if (saved === 'all') return 'all';
+        const n = Number(saved);
+        return n === 10 || n === 20 || n === 30 ? n : 'all';
+    } catch {
+        return 'all';
+    }
+}
+
+function saveCount(value: QuestionCount) {
+    try {
+        localStorage.setItem(COUNT_KEY, String(value));
+    } catch {
+        /* storage blocked: the choice still applies to this visit */
+    }
+}
+
+/** "20 of 50 questions" when a round is shorter than the paper, otherwise "50 questions". */
+function questionLabel(total: number, count: QuestionCount) {
+    return count !== 'all' && count < total ? `${count} of ${total} questions` : `${total} questions`;
+}
+
+type YearRow = ReturnType<typeof groupByYear>[number];
+
+function sortYears(rows: YearRow[], order: 'newest' | 'oldest') {
+    return order === 'newest' ? rows : [...rows].reverse();
+}
+
+function matches(row: YearRow, query: string) {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return String(row.year).includes(q) || row.papers.some((paper) => paper.title?.toLowerCase().includes(q));
 }
 
 /** Papers grouped by year, newest first, with the question total for each year. */

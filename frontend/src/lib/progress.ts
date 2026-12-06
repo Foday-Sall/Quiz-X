@@ -33,6 +33,26 @@ export const HEART_REFILL_MS = 30 * 60 * 1000;
 
 export const key = () => `qx-learn:${currentUser()?.email ?? 'guest'}`;
 
+/** The exam path (GABECE/WASSCE) chosen on this device. Kept outside the account data, so it survives signing out. */
+const EXAM_KEY = 'qx-exam-system';
+
+function deviceExam(): ExamSystem | null {
+    try {
+        const value = localStorage.getItem(EXAM_KEY);
+        return value === 'gabece' || value === 'wassce' ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+function rememberExam(exam: ExamSystem) {
+    try {
+        localStorage.setItem(EXAM_KEY, exam);
+    } catch {
+        /* storage full or blocked: the account copy still has it */
+    }
+}
+
 export function seed(): LearnState {
     return {
         hearts: MAX_HEARTS,
@@ -40,7 +60,7 @@ export function seed(): LearnState {
         xp: 0,
         streak: 0,
         lastPlayed: null,
-        examSystem: 'gabece',
+        examSystem: deviceExam() ?? 'gabece',
         username: '',
         completed: {},
         attempts: [],
@@ -50,7 +70,10 @@ export function seed(): LearnState {
 export function loadState(): LearnState {
     try {
         const raw = localStorage.getItem(key());
-        if (raw) return applyRefill({ ...seed(), ...(JSON.parse(raw) as Partial<LearnState>) });
+        if (raw) {
+            const saved = JSON.parse(raw) as Partial<LearnState>;
+            return applyRefill({ ...seed(), ...saved, examSystem: deviceExam() ?? saved.examSystem ?? 'gabece' });
+        }
     } catch {
         /* fall through */
     }
@@ -80,7 +103,10 @@ async function upsertState(s: LearnState) {
         completed: s.completed,
     };
     try {
-        const row = await pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null);
+        const row = await pb
+            .collection('learn_state')
+            .getFirstListItem(mine(uid))
+            .catch(() => null);
         if (row) await pb.collection('learn_state').update(row.id, data);
         else await pb.collection('learn_state').create(data);
     } catch {
@@ -100,7 +126,16 @@ function queueSync(s: LearnState) {
 
 export function saveState(s: LearnState) {
     localStorage.setItem(key(), JSON.stringify(s));
+    rememberExam(s.examSystem);
     queueSync(s);
+}
+
+/** Sends any change still waiting to be synced right away. Call before signing out, so nothing is lost. */
+export async function flushSync() {
+    clearTimeout(syncTimer);
+    const s = pendingState;
+    pendingState = null;
+    if (s) await upsertState(s);
 }
 
 /** Loads this account's progress from the server into the local copy, then returns it. */
@@ -110,7 +145,10 @@ export async function pullState(): Promise<LearnState> {
     if (!uid) return local;
     try {
         const [row, list] = await Promise.all([
-            pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null),
+            pb
+                .collection('learn_state')
+                .getFirstListItem(mine(uid))
+                .catch(() => null),
             pb.collection('attempts').getList<AttemptRecord>(1, 30, { filter: mine(uid), sort: '-completedAt' }),
         ]);
         const next: LearnState = {
@@ -122,7 +160,8 @@ export async function pullState(): Promise<LearnState> {
                 xp: row.xp ?? local.xp,
                 streak: row.streak ?? local.streak,
                 lastPlayed: row.lastPlayed || null,
-                examSystem: (row.examSystem as ExamSystem) || local.examSystem,
+                // The choice made on this device wins, so it is never lost by signing out and back in.
+                examSystem: deviceExam() ?? ((row.examSystem as ExamSystem) || local.examSystem),
                 completed: row.completed ?? local.completed,
             }),
         };

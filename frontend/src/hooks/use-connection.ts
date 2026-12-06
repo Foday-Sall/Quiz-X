@@ -1,33 +1,93 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { connectionSignals } from '@/lib/network';
 
-type NetworkInfo = { effectiveType?: string; saveData?: boolean; addEventListener?: (type: string, fn: () => void) => void; removeEventListener?: (type: string, fn: () => void) => void };
+/*
+ * Connection state for the banner, kept outside React so every page shares it:
+ * - offline: shown until the device is back online,
+ * - back online: shown for a few seconds, then it goes away by itself,
+ * - slow: shown for a few seconds when the connection is really slow (2G, or requests taking > 4 s),
+ *   then hidden; it won't nag again for a few minutes, and the player can close it.
+ */
 
-function readSlow(): boolean {
-    const connection = (navigator as Navigator & { connection?: NetworkInfo }).connection;
-    if (!connection) return false;
-    return connection.saveData === true || ['slow-2g', '2g', '3g'].includes(connection.effectiveType ?? '');
+type NetworkInfo = {
+    effectiveType?: string;
+    saveData?: boolean;
+    addEventListener?: (type: string, fn: () => void) => void;
+};
+
+export interface ConnectionState {
+    online: boolean;
+    /** True for a few seconds after the connection comes back. */
+    recovered: boolean;
+    /** True while the "slow connection" note is showing. */
+    slow: boolean;
 }
 
-/** Whether the browser is online, and whether the connection looks slow (2G/3G or data saver). */
-export function useConnection() {
-    const [online, setOnline] = useState(() => navigator.onLine);
-    const [slow, setSlow] = useState(readSlow);
+const RECOVERED_MS = 2500;
+const SLOW_VISIBLE_MS = 6000;
+const SLOW_QUIET_MS = 3 * 60 * 1000;
 
-    useEffect(() => {
-        const update = () => {
-            setOnline(navigator.onLine);
-            setSlow(readSlow());
-        };
-        const connection = (navigator as Navigator & { connection?: NetworkInfo }).connection;
-        window.addEventListener('online', update);
-        window.addEventListener('offline', update);
-        connection?.addEventListener?.('change', update);
-        return () => {
-            window.removeEventListener('online', update);
-            window.removeEventListener('offline', update);
-            connection?.removeEventListener?.('change', update);
-        };
-    }, []);
+const listeners = new Set<() => void>();
+let state: ConnectionState = { online: true, recovered: false, slow: false };
+let recoveredTimer: ReturnType<typeof setTimeout> | undefined;
+let slowTimer: ReturnType<typeof setTimeout> | undefined;
+let lastSlowShown = -Infinity;
 
-    return { online, slow };
+function set(next: Partial<ConnectionState>) {
+    const merged = { ...state, ...next };
+    if (merged.online === state.online && merged.recovered === state.recovered && merged.slow === state.slow) return;
+    state = merged;
+    listeners.forEach((listener) => listener());
 }
+
+const connection = () => (navigator as Navigator & { connection?: NetworkInfo }).connection;
+const looksVerySlow = () => ['slow-2g', '2g'].includes(connection()?.effectiveType ?? '');
+
+function showSlow() {
+    if (!state.online || Date.now() - lastSlowShown < SLOW_QUIET_MS) return;
+    lastSlowShown = Date.now();
+    set({ slow: true });
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => set({ slow: false }), SLOW_VISIBLE_MS);
+}
+
+function hideSlow() {
+    clearTimeout(slowTimer);
+    set({ slow: false });
+}
+
+if (typeof window !== 'undefined') {
+    state = { online: navigator.onLine, recovered: false, slow: false };
+    window.addEventListener('offline', () => {
+        clearTimeout(recoveredTimer);
+        hideSlow();
+        set({ online: false, recovered: false });
+    });
+    window.addEventListener('online', () => {
+        set({ online: true, recovered: true });
+        clearTimeout(recoveredTimer);
+        recoveredTimer = setTimeout(() => set({ recovered: false }), RECOVERED_MS);
+    });
+    connection()?.addEventListener?.('change', () => (looksVerySlow() ? showSlow() : hideSlow()));
+    connectionSignals.addEventListener('slow', showSlow);
+    connectionSignals.addEventListener('fast', hideSlow);
+    if (looksVerySlow()) setTimeout(showSlow, 1500);
+}
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+const getState = () => state;
+const serverState: ConnectionState = { online: true, recovered: false, slow: false };
+
+/** Live connection state: offline, just back online, or showing the slow-connection note. */
+export function useConnection(): ConnectionState {
+    return useSyncExternalStore(subscribe, getState, () => serverState);
+}
+
+/** Hides the slow-connection note now (the player closed it). */
+export const dismissSlow = hideSlow;
