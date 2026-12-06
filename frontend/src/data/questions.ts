@@ -1,3 +1,5 @@
+import { shuffle } from '@/lib/shuffle';
+
 export interface Question {
     q: string;
     options: string[];
@@ -200,5 +202,5 @@ export const BANK: Record<string, Question[]> = {
 export function questionsFor(subject: string, count = 8): Question[] {
     const bank = BANK[subject];
     if (!bank) return [];
-    return [...bank].sort(() => Math.random() - 0.5).slice(0, Math.min(count, bank.length));
+    return shuffle(bank).slice(0, count);
 }
