@@ -1,4 +1,5 @@
 /** Accounts live in PocketBase (the built-in `users` collection). The SDK keeps the session in localStorage. */
+import { toNetError } from '@/lib/net';
 import { pb } from '@/lib/pb';
 
 export interface DemoUser {
@@ -19,8 +20,11 @@ export async function signIn(email: string, password: string): Promise<string | 
     try {
         await pb.collection('users').authWithPassword(email.trim(), password);
         return null;
-    } catch {
-        return 'These credentials do not match our records.';
+    } catch (err) {
+        // Only a real "wrong email or password" answer says so; offline, slow or server problems say what really happened.
+        const { kind, message } = toNetError(err);
+        if (kind === 'bad' || kind === 'auth' || kind === 'notfound') return 'These credentials do not match our records.';
+        return message;
     }
 }
 
@@ -34,6 +38,8 @@ export async function signUp(name: string, email: string, password: string): Pro
             passwordConfirm: password,
         });
     } catch (err) {
+        const problem = toNetError(err);
+        if (problem.kind !== 'bad') return problem.message;
         const data = (err as { response?: { data?: Record<string, { message?: string }> } }).response?.data ?? {};
         const first = Object.values(data)[0]?.message;
         return first ?? 'We could not create the account. The email may already be taken.';

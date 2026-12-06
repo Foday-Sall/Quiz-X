@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter, Navigate, useParams, useSearchParams } from 'react-router';
 import { readPaperCache } from '@/lib/papers';
+import { PageLoader } from '@/components/page-loader';
 import { RequireAuth } from '@/components/require-auth';
 import { RouteError } from '@/components/route-error';
 
@@ -29,7 +30,8 @@ function QuizEntry() {
     return <QuizPage />;
 }
 
-const page = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>;
+// While a page downloads (slow connections), show a progress bar instead of a blank screen.
+const page = (element: ReactNode) => <Suspense fallback={<PageLoader />}>{element}</Suspense>;
 const authed = (element: ReactNode) => page(<RequireAuth>{element}</RequireAuth>);
 
 const routes = [

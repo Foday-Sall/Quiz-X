@@ -1,4 +1,5 @@
 import type { Question } from '@/data/questions';
+import { NetError, requestJson } from '@/lib/net';
 import { pb } from '@/lib/pb';
 import { paperOption, paperText } from '@/lib/paper-text-utils';
 
@@ -33,14 +34,16 @@ export interface CachedPaper {
 
 const cacheKey = (paperId: string) => `qx-paper:${paperId}`;
 
+/** GET from the papers service with a timeout and retries. Throws a NetError with a friendly message. */
 async function api<T>(path: string): Promise<T> {
-    const res = await fetch(`/api/papers${path}`, { headers: { Authorization: pb.authStore.token } });
-    if (res.status === 401) {
-        location.assign('/login');
-        throw new Error('login required');
+    try {
+        return await requestJson<T>(`/api/papers${path}`, { init: { headers: { Authorization: pb.authStore.token } } });
+    } catch (err) {
+        if (err instanceof NetError && err.kind === 'auth') {
+            location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+        }
+        throw err;
     }
-    if (!res.ok) throw new Error(`Papers ${res.status}`);
-    return res.json() as Promise<T>;
 }
 
 export function fetchPapers(subject: string): Promise<PaperSummary[]> {
@@ -60,9 +63,17 @@ export async function loadPaper(subject: string, paper: PaperSummary): Promise<C
         passageText: paperText(row.passage?.text) || undefined,
         imageUrl: row.image || undefined,
     }));
-    if (questions.length === 0) throw new Error('This paper has no questions');
+    if (questions.length === 0) throw new NetError('notfound', 'This paper has no questions yet. Try another year.');
     const cached: CachedPaper = { year: paper.year, title: paper.title, questions };
-    localStorage.setItem(cacheKey(String(paper.id)), JSON.stringify(cached));
+    try {
+        localStorage.setItem(cacheKey(String(paper.id)), JSON.stringify(cached));
+    } catch {
+        // Storage full (old papers pile up): drop the cached papers and try once more.
+        Object.keys(localStorage)
+            .filter((k) => k.startsWith('qx-paper:'))
+            .forEach((k) => localStorage.removeItem(k));
+        localStorage.setItem(cacheKey(String(paper.id)), JSON.stringify(cached));
+    }
     return cached;
 }
 

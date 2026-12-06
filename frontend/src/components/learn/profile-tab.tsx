@@ -3,8 +3,10 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SegmentedButton } from '@/components/ui/segmented-button';
 import { EXAM_LABELS, type ExamSystem } from '@/data/subjects';
 import { type LearnState } from '@/lib/progress';
+import { toast } from '@/lib/toast';
 import styles from './profile-tab.module.css';
 
 export const FIELD =
@@ -150,19 +152,19 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                         >
                             <div className="space-y-2 rounded-[10px] border-2 border-[#e4dfd8] bg-[#faf8f5] p-3">
                                 <Label className={LABEL}>Exam Path</Label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {(['gabece', 'wassce'] as ExamSystem[]).map((option) => (
-                                        <button
-                                            key={option}
-                                            type="button"
-                                            aria-pressed={state.examSystem === option}
-                                            onClick={() => onChange({ ...state, examSystem: option })}
-                                            className={`rounded-[8px] border-2 px-3 py-2 text-left text-xs font-extrabold transition-colors ${state.examSystem === option ? 'border-[#966908] bg-[#f0ebe3] text-[#966908]' : 'border-[#e4dfd8] bg-white text-[#1a1a1a] hover:border-[#966908]'}`}
-                                        >
-                                            {EXAM_LABELS[option]}
-                                        </button>
-                                    ))}
-                                </div>
+                                <SegmentedButton<ExamSystem>
+                                    label="Exam path"
+                                    value={state.examSystem}
+                                    onChange={(examSystem) => {
+                                        if (examSystem === state.examSystem) return;
+                                        onChange({ ...state, examSystem });
+                                        toast.success(`Exam path set to ${EXAM_LABELS[examSystem]}`, { id: 'exam-path' });
+                                    }}
+                                    options={(['gabece', 'wassce'] as ExamSystem[]).map((option) => ({
+                                        value: option,
+                                        label: EXAM_LABELS[option],
+                                    }))}
+                                />
                                 <p className="text-[11px] font-semibold text-[#6c6660]">
                                     {state.examSystem === 'wassce' ? 'Grade 12 / Senior Secondary' : 'Grade 9 / Upper Basic'}. Your Past
                                     Papers tab will follow this choice.

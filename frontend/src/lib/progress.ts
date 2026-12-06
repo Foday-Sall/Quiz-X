@@ -1,6 +1,8 @@
 import { ExamSystem, topicsFor } from '@/data/subjects';
 import { currentUser } from '@/lib/auth';
+import { isConnectionProblem } from '@/lib/net';
 import { pb } from '@/lib/pb';
+import { toast } from '@/lib/toast';
 import { pctOf } from '@/lib/format';
 
 export interface Attempt {
@@ -80,12 +82,36 @@ async function upsertState(s: LearnState) {
         completed: s.completed,
     };
     try {
-        const row = await pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null);
+        const row = await pb
+            .collection('learn_state')
+            .getFirstListItem(mine(uid))
+            .catch(() => null);
         if (row) await pb.collection('learn_state').update(row.id, data);
         else await pb.collection('learn_state').create(data);
-    } catch {
-        /* offline or rejected: the local copy stays and the next change retries */
+        unsynced = false;
+    } catch (err) {
+        /* offline or rejected: the local copy stays, and we retry when the connection comes back */
+        unsynced = true;
+        if (isConnectionProblem(err) && !toldOffline) {
+            toldOffline = true;
+            toast.info('Progress saved on this device', {
+                id: 'progress-offline',
+                description: "We'll sync it to your account when your connection is back.",
+            });
+        }
     }
+}
+
+let unsynced = false;
+let toldOffline = false;
+if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+        if (!unsynced || !ownerId()) return;
+        toldOffline = false;
+        void upsertState(loadState()).then(() => {
+            if (!unsynced) toast.success('Your progress is synced', { id: 'progress-offline' });
+        });
+    });
 }
 
 function queueSync(s: LearnState) {
@@ -110,7 +136,10 @@ export async function pullState(): Promise<LearnState> {
     if (!uid) return local;
     try {
         const [row, list] = await Promise.all([
-            pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null),
+            pb
+                .collection('learn_state')
+                .getFirstListItem(mine(uid))
+                .catch(() => null),
             pb.collection('attempts').getList<AttemptRecord>(1, 30, { filter: mine(uid), sort: '-completedAt' }),
         ]);
         const next: LearnState = {

@@ -1,9 +1,11 @@
-import { ArrowLeft, ChevronRight, FileText, GraduationCap, Lock } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileText, GraduationCap, Lock, RotateCw, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PAPER_SUBJECTS } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import { NetError, toNetError, useNetwork } from '@/lib/net';
 import { fetchPapers, loadPaper, type PaperSummary } from '@/lib/papers';
+import { toast } from '@/lib/toast';
 import '@/styles/app.css';
 
 /* Past paper chooser: pick a subject and paper, then play it in the original quiz. */
@@ -110,37 +112,57 @@ function ComingSoon({ title = 'Theory papers are coming soon', onBack }: { title
 function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     const navigate = useNavigate();
     const [papers, setPapers] = useState<PaperSummary[] | null>(null);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<NetError | null>(null);
     const [opening, setOpening] = useState<number | null>(null);
     const [year, setYear] = useState<number | null>(null);
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
         let alive = true;
         fetchPapers(slug)
             .then((rows) => alive && setPapers(rows))
-            .catch((e: Error) => alive && setError(e.message));
+            .catch((e: unknown) => alive && setError(toNetError(e)));
         return () => {
             alive = false;
         };
-    }, [slug]);
+    }, [slug, reload]);
+
+    const retry = () => {
+        setError(null);
+        setPapers(null);
+        setReload((n) => n + 1);
+    };
 
     const open = async (paper: PaperSummary) => {
         setOpening(paper.id);
+        // Only show the snackbar if opening takes a while (slow connections).
+        const slowTimer = setTimeout(
+            () => toast.loading('Opening paper…', { id: 'open-paper', description: 'Downloading the questions.' }),
+            1200,
+        );
         try {
             await loadPaper(slug, paper);
+            toast.dismiss('open-paper');
             navigate(`/learn/${slug}/quiz?mode=past-paper&paper=${paper.id}&from=quiz`);
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'This paper could not be loaded.');
+            const problem = toNetError(e);
+            if (problem.kind !== 'cancelled') {
+                toast.error(problem.message, { id: 'open-paper', action: { label: 'Retry', onClick: () => void open(paper) } });
+            } else {
+                toast.dismiss('open-paper');
+            }
             setOpening(null);
+        } finally {
+            clearTimeout(slowTimer);
         }
     };
 
-    if (error) return <Notice text="Could not load papers. Try again in a moment." onBack={onBack} />;
+    if (error) return <ErrorNotice error={error} onRetry={retry} onBack={onBack} />;
     if (!papers) return <Loading />;
     if (papers.length === 0) return <Notice text="No objective papers for this subject yet." onBack={onBack} />;
 
     const years = groupByYear(papers);
-    const chosen = year === null ? null : years.find((row) => row.year === year) ?? null;
+    const chosen = year === null ? null : (years.find((row) => row.year === year) ?? null);
 
     if (chosen) {
         return (
@@ -164,7 +186,9 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                                 <span className="text-sm font-medium">{index + 1}</span>
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-[#202124]">{paperLabel(paper, chosen.papers.length)}</span>
+                                <span className="block truncate text-sm font-medium text-[#202124]">
+                                    {paperLabel(paper, chosen.papers.length)}
+                                </span>
                                 <span className="mt-1 inline-block">
                                     <span className={CHIP}>{paper.questions} questions</span>
                                 </span>
@@ -228,12 +252,46 @@ function paperLabel(paper: PaperSummary, total: number): string {
 }
 
 function Loading() {
+    const { quality } = useNetwork();
     return (
         <div className="grid grid-cols-2 gap-3" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#e8eaed]" />
             ))}
+            {quality === 'slow' && (
+                <p className="col-span-2 text-center text-sm text-[#5f6368]">Your connection is slow. The papers are still loading…</p>
+            )}
         </div>
+    );
+}
+
+/** Explains what went wrong (offline, slow, server down) and offers a retry. */
+function ErrorNotice({ error, onRetry, onBack }: { error: NetError; onRetry: () => void; onBack: () => void }) {
+    const offline = error.kind === 'offline' || error.kind === 'network';
+    return (
+        <section role="alert" className={`${CARD} p-8 text-center`}>
+            <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-[#e8f0fe] text-[#1a73e8]">
+                {offline ? <WifiOff className="size-6" /> : <RotateCw className="size-6" />}
+            </span>
+            <p className="text-base font-medium text-[#202124]">{offline ? 'No connection' : "Couldn't load the papers"}</p>
+            <p className="mx-auto mt-1 max-w-[320px] text-sm text-[#5f6368]">{error.message}</p>
+            <div className="mt-5 flex justify-center gap-2">
+                <button
+                    type="button"
+                    onClick={onBack}
+                    className="rounded-full border border-[#dadce0] px-6 py-2.5 text-sm font-medium text-[#1a73e8] transition hover:bg-[#f8fafe]"
+                >
+                    Back
+                </button>
+                <button
+                    type="button"
+                    onClick={onRetry}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1a73e8] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1765cc]"
+                >
+                    <RotateCw className="size-4" /> Try again
+                </button>
+            </div>
+        </section>
     );
 }
 

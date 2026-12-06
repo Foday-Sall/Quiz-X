@@ -13,21 +13,24 @@ function isChunkError(error: unknown) {
 export function RouteError() {
     const error = useRouteError();
     const chunk = !isRouteErrorResponse(error) && isChunkError(error);
+    const offline = !navigator.onLine;
 
     useEffect(() => {
         // Reload once so the browser picks up the newest files. A second failure shows the message instead of looping.
-        if (chunk && !sessionStorage.getItem(RETRY_KEY)) {
+        if (chunk && !offline && !sessionStorage.getItem(RETRY_KEY)) {
             sessionStorage.setItem(RETRY_KEY, '1');
             window.location.reload();
         }
-    }, [chunk]);
+    }, [chunk, offline]);
 
     return (
         <main className="grid min-h-dvh place-items-center bg-[#fff8f3] p-6 text-center text-[#050505]">
             <div className="max-w-sm">
-                <h1 className="text-xl font-extrabold">Something did not load</h1>
+                <h1 className="text-xl font-extrabold">{offline ? "You're offline" : 'Something did not load'}</h1>
                 <p className="mt-2 text-sm font-semibold text-[#4a4a4a]">
-                    Refresh the page to get the latest version. Your progress is saved.
+                    {offline
+                        ? 'This page needs the internet to open. Turn on mobile data or Wi-Fi, then tap Refresh. Your progress is saved.'
+                        : 'Refresh the page to get the latest version. Your progress is saved.'}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     <button
