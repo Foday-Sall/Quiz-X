@@ -1,108 +1,66 @@
-import houseIcon from '@/assets/icons/nav/house.svg';
-import profileIcon from '@/assets/icons/nav/profile.svg';
-import quizIcon from '@/assets/icons/nav/quiz.svg';
-import trophyIcon from '@/assets/icons/nav/trophy.svg';
-import { Flame, Heart, Star } from 'lucide-react';
-import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
-import { OutOfHearts } from '@/components/learn/out-of-hearts';
-import { usePageMeta } from '@/hooks/use-page-meta';
-import { currentUser } from '@/lib/auth';
-import { greeting } from '@/lib/format';
-import { type LearnState, loadState, nextHeartInSeconds, pullState, saveState } from '@/lib/progress';
-import '@/styles/app.css';
-import styles from './learn-page.module.css';
+import { startTransition, useEffect, useState } from 'react';
 import signOutSvg from '@/assets/icons/signout.svg';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { OutOfHearts } from '@/components/learn/quiz/out-of-hearts';
+import { useHeartCountdown } from '@/hooks/use-heart-countdown';
+import { usePageMeta } from '@/hooks/use-page-meta';
+import { currentUser } from '@/lib/auth';
+import { type LearnState, loadState, pullState, saveState } from '@/lib/progress';
+import '@/styles/app.css';
+import styles from './learn-page.module.css';
+import { BottomNav } from './shell/bottom-nav';
+import { LearnHeader } from './shell/learn-header';
+import { TabPanel } from './shell/tab-panel';
+import { HomeTab, isTab, LeagueTab, prefetchAllTabs, ProfileTab, QuizTab, type Tab } from './shell/tabs';
 
-// Each tab is its own chunk. The loaders are kept so tabs can be fetched ahead of time (see prefetchTab).
-const loaders = {
-    home: () => import('@/components/learn/home-tab').then((m) => ({ default: m.HomeTab })),
-    quiz: () => import('@/components/learn/quiz-tab').then((m) => ({ default: m.QuizTab })),
-    league: () => import('@/components/learn/league-tab').then((m) => ({ default: m.LeagueTab })),
-    profile: () => import('@/components/learn/profile-tab').then((m) => ({ default: m.ProfileTab })),
-};
-const HomeTab = lazy(loaders.home);
-const QuizTab = lazy(loaders.quiz);
-const LeagueTab = lazy(loaders.league);
-const ProfileTab = lazy(loaders.profile);
-
-type Tab = 'home' | 'quiz' | 'league' | 'profile';
-
-// Keeps an opened tab mounted; hidden tabs cost nothing to show again.
-function Panel({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
-    return (
-        <div hidden={hidden}>
-            <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>{children}</Suspense>
-        </div>
-    );
+function initialTab(): Tab {
+    const requested = new URLSearchParams(location.search).get('tab');
+    return isTab(requested) ? requested : 'home';
 }
-
-const prefetchTab = (id: Tab) => {
-    void loaders[id]().catch(() => undefined);
-};
-
-const TABS: { id: Tab; label: string; src: string }[] = [
-    { id: 'home', label: 'Home', src: houseIcon },
-    { id: 'quiz', label: 'Study', src: quizIcon },
-    { id: 'league', label: 'League', src: trophyIcon },
-    { id: 'profile', label: 'Profile', src: profileIcon },
-];
 
 export default function LearnPage() {
     const user = currentUser();
-    const initial = new URLSearchParams(location.search).get('tab') as Tab | null;
-    const [tab, setTab] = useState<Tab>(initial && TABS.some((t) => t.id === initial) ? initial : 'home');
-    // Tabs stay mounted once opened, so switching back is instant and keeps scroll/form state.
-    const [visited, setVisited] = useState<Set<Tab>>(() => new Set([tab]));
+    const [tab, setTab] = useState<Tab>(initialTab);
+    const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set([tab]));
     const [state, setState] = useState<LearnState>(loadState);
-
-    // Bring progress from the account on the server (the local copy is used until then).
-    useEffect(() => {
-        void pullState().then((s) => setState({ ...s }));
-    }, []);
-    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-    const [showHeartsModal, setShowHeartsModal] = useState(false);
-    const [refillSeconds, setRefillSeconds] = useState(0);
-
-    // While the out-of-hearts pop-up is open, count down to the next free heart.
-    useEffect(() => {
-        if (!showHeartsModal) return;
-        const tick = () => setRefillSeconds(nextHeartInSeconds(loadState()));
-        tick();
-        const id = setInterval(tick, 1000);
-        return () => clearInterval(id);
-    }, [showHeartsModal]);
+    const [confirmSignOut, setConfirmSignOut] = useState(false);
+    const [heartsModal, setHeartsModal] = useState(false);
+    const refillSeconds = useHeartCountdown(heartsModal);
     usePageMeta('Learn - Quiz Gm', 'Practise WASSCE and GABECE questions, track your progress and climb the league.');
 
-    // Fetch the other tabs in the background once the first screen is up, so switching is instant.
     useEffect(() => {
-        const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
-        const id = idle(() => (['home', 'quiz', 'league', 'profile'] as Tab[]).forEach(prefetchTab));
-        return () => {
-            if (window.cancelIdleCallback) window.cancelIdleCallback(id as number);
-        };
+        void pullState().then(setState);
+    }, []);
+
+    // Fetch the other tabs once the first screen is up, so switching is instant.
+    useEffect(() => {
+        if (!window.requestIdleCallback) {
+            const id = window.setTimeout(prefetchAllTabs, 300);
+            return () => window.clearTimeout(id);
+        }
+        const id = window.requestIdleCallback(prefetchAllTabs);
+        return () => window.cancelIdleCallback(id);
     }, []);
 
     if (!user) {
         location.replace('/login');
         return null;
     }
+
     const update = (s: LearnState) => {
         saveState(s);
         setState({ ...s });
     };
-    const switchTab = (t: Tab) => {
-        startTransition(() => setTab(t));
-        setVisited((prev) => (prev.has(t) ? prev : new Set(prev).add(t)));
-        history.replaceState(null, '', t === 'home' ? '/learn' : `/learn?tab=${t}`);
+    const switchTab = (next: Tab) => {
+        startTransition(() => setTab(next));
+        setVisited((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
+        history.replaceState(null, '', next === 'home' ? '/learn' : `/learn?tab=${next}`);
         window.scrollTo({ top: 0 });
     };
     const checkHeartsBeforePlay = () => {
-        if (state.hearts <= 0) {
-            setShowHeartsModal(true);
-            return false;
-        }
-        return true;
+        if (state.hearts > 0) return true;
+        setHeartsModal(true);
+        return false;
     };
     const displayName = state.username ? `@${state.username}` : user.name;
 
@@ -110,116 +68,52 @@ export default function LearnPage() {
         <div className={`${styles.root} contents`}>
             <div className="learn-app min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
                 <div className="mx-auto max-w-[1200px] px-5 pb-[calc(96px+1.25rem)] max-sm:px-[14px] md:pb-28">
-                    <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#eee6df] bg-[#fffcf8]/95 px-2 py-2 backdrop-blur-sm md:py-3">
-                        <div className="min-w-0">
-                            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4a4a4a]">{greeting()},</p>
-                            <h1 className="truncate text-[18px] font-extrabold leading-tight text-[#24211f] md:text-[22px]">{user.name}</h1>
-                        </div>
-                        <div className="flex items-center gap-1 sm:gap-1.5 md:gap-3">
-                            {state.streak > 0 && (
-                                <div className={`${styles.topStat} ${styles.topStatStreak}`} title={`${state.streak} day streak`}>
-                                    <span className={styles.topStatIcon}>
-                                        <Flame className="size-4 md:size-[18px]" fill="currentColor" />
-                                    </span>
-                                    <span className={styles.topStatValue}>{state.streak}</span>
-                                </div>
-                            )}
-                            <div className={`${styles.topStat} ${styles.topStatHearts}`} title={`${state.hearts} hearts`}>
-                                <span className={styles.topStatIcon}>
-                                    <Heart className="size-4 md:size-[18px]" fill="currentColor" />
-                                </span>
-                                <span className={styles.topStatValue}>{state.hearts}</span>
-                            </div>
-                            <div className={`${styles.topStat} ${styles.topStatXp}`} title={`${state.xp} XP`}>
-                                <span className={styles.topStatIcon}>
-                                    <Star className="size-4 md:size-[18px]" fill="currentColor" />
-                                </span>
-                                <span className={styles.topStatValue}>{state.xp}</span>
-                            </div>
-                            <button
-                                onClick={() => setShowLogoutConfirm(true)}
-                                aria-label="Sign out"
-                                className="flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-sm transition-all hover:bg-gray-50 sm:h-9 sm:w-9 md:h-10 md:w-10"
-                            >
-                                <img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="size-5 md:size-6" />
-                            </button>
-                        </div>
-                    </header>
-
+                    <LearnHeader name={user.name} state={state} onSignOut={() => setConfirmSignOut(true)} />
                     <main className="pt-5">
                         {visited.has('home') && (
-                            <Panel hidden={tab !== 'home'}>
+                            <TabPanel hidden={tab !== 'home'}>
                                 <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />
-                            </Panel>
+                            </TabPanel>
                         )}
                         {visited.has('quiz') && (
-                            <Panel hidden={tab !== 'quiz'}>
+                            <TabPanel hidden={tab !== 'quiz'}>
                                 <QuizTab state={state} />
-                            </Panel>
+                            </TabPanel>
                         )}
                         {visited.has('league') && (
-                            <Panel hidden={tab !== 'league'}>
+                            <TabPanel hidden={tab !== 'league'}>
                                 <LeagueTab state={state} displayName={displayName} />
-                            </Panel>
+                            </TabPanel>
                         )}
                         {visited.has('profile') && (
-                            <Panel hidden={tab !== 'profile'}>
+                            <TabPanel hidden={tab !== 'profile'}>
                                 <ProfileTab state={state} name={user.name} onChange={update} />
-                            </Panel>
+                            </TabPanel>
                         )}
                     </main>
                 </div>
 
-                <nav
-                    className={`${styles.bottomNav} fixed inset-x-0 bottom-0 z-[1000] border-t border-[#eee6df] bg-white/95 backdrop-blur-md md:inset-x-auto md:bottom-4 md:left-1/2 md:right-auto md:w-[min(600px,calc(100vw-32px))] md:-translate-x-1/2 md:rounded-t-2xl md:border-x md:border-[#eee6df] md:shadow-[0_8px_24px_rgba(50,35,25,0.08)]`}
-                >
-                    <div
-                        className="flex items-center justify-around gap-1 px-2 py-2"
-                        style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}
-                    >
-                        {TABS.map(({ id, label, src }) => (
-                            <button
-                                key={id}
-                                type="button"
-                                onClick={() => switchTab(id)}
-                                onPointerEnter={() => prefetchTab(id)}
-                                onFocus={() => prefetchTab(id)}
-                                onTouchStart={() => prefetchTab(id)}
-                                className={`${styles.navItem} ${tab === id ? styles.active : ''}`}
-                                aria-pressed={tab === id}
-                            >
-                                <img
-                                    src={src}
-                                    alt=""
-                                    aria-hidden="true"
-                                    draggable={false}
-                                    className={`size-6 transition-all duration-200 ${tab === id ? '' : 'opacity-50 grayscale'}`}
-                                />
-                                <span>{label}</span>
-                            </button>
-                        ))}
-                    </div>
-                </nav>
+                <BottomNav active={tab} onSelect={switchTab} />
 
-                {showLogoutConfirm && (
+                {confirmSignOut && (
                     <ConfirmDialog
                         title="Sign out?"
                         body="Your progress stays saved on this device."
                         confirmLabel="Sign out"
                         danger
                         icon={<img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="size-16" />}
-                        onCancel={() => setShowLogoutConfirm(false)}
+                        onCancel={() => setConfirmSignOut(false)}
                         onConfirm={() => location.assign('/logout')}
                     />
                 )}
 
-                {showHeartsModal && (
+                {heartsModal && (
                     <OutOfHearts
                         countdown={refillSeconds}
                         hearts={Math.max(0, state.hearts)}
                         backLabel="I'll wait"
-                        onBack={() => setShowHeartsModal(false)}
-                        onPlay={() => setShowHeartsModal(false)}
+                        onBack={() => setHeartsModal(false)}
+                        onPlay={() => setHeartsModal(false)}
                     />
                 )}
             </div>

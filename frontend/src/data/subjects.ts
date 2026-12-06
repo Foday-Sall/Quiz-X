@@ -1,7 +1,7 @@
 import { Atom } from 'lucide-react';
 import { AgricultureIcon, EnglishIcon, MathsIcon, ScienceIcon, SesIcon } from '@/components/icons/subject-icons';
 import type { IconComponent } from '@/components/icons/types';
-import { TOPICS } from '@/data/topics';
+import { TOPIC_BY_ID, TOPICS_BY_SUBJECT } from '@/data/topics';
 import { SubjectSlug, Topic } from '@/types/topic';
 
 export type ExamSystem = 'gabece' | 'wassce';
@@ -43,9 +43,13 @@ export const PAPER_SUBJECTS: Record<ExamSystem, { label: string; slug: string; r
     ],
 };
 
+const SUBJECT_BY_SLUG = new Map(SUBJECTS.map((subject) => [subject.slug as string, subject]));
+
 export const subjectInfo = (slug: string): SubjectInfo =>
-    SUBJECTS.find((s) => s.slug === slug) ?? { name: slug, slug: slug as SubjectSlug, color: '#2563eb', text: '#fff', icon: Atom };
+    SUBJECT_BY_SLUG.get(slug) ?? { name: slug, slug: slug as SubjectSlug, color: '#2563eb', text: '#fff', icon: Atom };
 
-export const topicsFor = (slug: string): Topic[] => TOPICS.filter((t) => t.subject === slug).sort((a, b) => a.order - b.order);
+const NO_TOPICS: readonly Topic[] = [];
 
-export const findTopic = (id: string) => TOPICS.find((t) => t.id === id);
+export const topicsFor = (slug: string): readonly Topic[] => TOPICS_BY_SUBJECT.get(slug) ?? NO_TOPICS;
+
+export const findTopic = (id: string): Topic | undefined => TOPIC_BY_ID.get(id);

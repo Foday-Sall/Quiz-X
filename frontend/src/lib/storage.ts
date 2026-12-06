@@ -23,3 +23,24 @@ export function readJson<T>(key: string): T | null {
         return null;
     }
 }
+
+export function removeStored(key: string): void {
+    try {
+        localStorage.removeItem(key);
+    } catch {
+        // Storage blocked: nothing to remove.
+    }
+}
+
+export function storedKeys(prefix: string): string[] {
+    const keys: string[] = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith(prefix)) keys.push(key);
+        }
+    } catch {
+        // Storage blocked: no keys.
+    }
+    return keys;
+}

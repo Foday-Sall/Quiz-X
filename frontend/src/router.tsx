@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter, Navigate, useParams, useSearchParams } from 'react-router';
-import { readPaperCache } from '@/lib/papers';
+import { hasPaperCache } from '@/lib/papers/cache';
 import { RequireAuth } from '@/components/require-auth';
 import { RouteError } from '@/components/route-error';
 
@@ -15,15 +15,15 @@ const SignupPage = lazy(() => import('@/pages/auth/signup-page'));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/forgot-password-page'));
 const LearnPage = lazy(() => import('@/pages/learn/learn-page'));
 const SubjectPage = lazy(() => import('@/pages/learn/subject-page'));
-const QuizPage = lazy(() => import('@/pages/learn/quiz-page'));
-const PapersPage = lazy(() => import('@/pages/learn/papers-page'));
+const QuizPage = lazy(() => import('@/pages/learn/quiz/quiz-page'));
+const PapersPage = lazy(() => import('@/pages/learn/papers/papers-page'));
 
 // A past paper plays in the original quiz once a paper is picked; without one, send the player to the chooser.
 function QuizEntry() {
     const { subject = '' } = useParams();
     const [search] = useSearchParams();
     const paperId = search.get('paper') ?? '';
-    if (search.get('mode') === 'past-paper' && !(paperId && readPaperCache(paperId))) {
+    if (search.get('mode') === 'past-paper' && !(paperId && hasPaperCache(paperId))) {
         return <Navigate to={`/learn/papers/${subject}`} replace />;
     }
     return <QuizPage />;
