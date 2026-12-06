@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronRight, FileText, GraduationCap, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PickerSheet } from '@/components/picker-sheet';
 import { PAPER_SUBJECTS } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { fetchPapers, loadPaper, type PaperSummary } from '@/lib/papers';
@@ -31,6 +32,8 @@ export default function PapersPage() {
     usePageMeta(`${label} past papers - Quiz GM`, `${exam.toUpperCase()} ${label} past papers.`);
 
     const [mode, setMode] = useState<'objective' | 'theory' | null>(null);
+    const [subjectOpen, setSubjectOpen] = useState(false);
+    const navigate = useNavigate();
 
     return (
         <div className={PAGE}>
@@ -45,7 +48,14 @@ export default function PapersPage() {
                     </Link>
                     <div className="min-w-0">
                         <p className="text-xs font-medium uppercase tracking-wide text-[#5f6368]">{exam.toUpperCase()} past papers</p>
-                        <h1 className="truncate text-xl font-normal text-[#202124]">{label}</h1>
+                        <button
+                            type="button"
+                            onClick={() => setSubjectOpen(true)}
+                            className="flex max-w-full items-center gap-1 truncate text-xl font-normal text-[#202124] hover:underline"
+                        >
+                            <span className="truncate">{label}</span>
+                            <span aria-hidden="true" className="text-sm text-[#1a73e8]">▾</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -56,6 +66,16 @@ export default function PapersPage() {
                 {exam === 'wassce' && mode === 'theory' && <ComingSoon onBack={() => setMode(null)} />}
                 {exam === 'wassce' && mode === 'objective' && <PaperList slug={slug} onBack={() => setMode(null)} />}
             </main>
+            {subjectOpen && (
+                <PickerSheet
+                    title="Choose a subject"
+                    searchable
+                    selected={requested}
+                    options={PAPER_SUBJECTS[exam].map((item) => ({ value: item.slug, label: item.label, detail: item.caption }))}
+                    onSelect={(value) => navigate(`/learn/papers/${value}?exam=${exam}`)}
+                    onClose={() => setSubjectOpen(false)}
+                />
+            )}
         </div>
     );
 }

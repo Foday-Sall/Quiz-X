@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { PickerSheet } from '@/components/picker-sheet';
 import { EXAM_LABELS, type ExamSystem } from '@/data/subjects';
 import { type LearnState } from '@/lib/progress';
 import styles from './profile-tab.module.css';
@@ -31,6 +32,7 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
     const [editPhone, setEditPhone] = useState('');
     const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
     const toast = useToast();
+    const [examOpen, setExamOpen] = useState(false);
     const [statusMsg, setStatusMsg] = useState('');
     const save = () => {
         if (editUsername && !/^[a-z0-9_]{3,20}$/.test(editUsername)) {
@@ -153,19 +155,27 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                         >
                             <div className="space-y-2 rounded-[10px] border-2 border-[#e4dfd8] bg-[#faf8f5] p-3">
                                 <Label className={LABEL}>Exam Path</Label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {(['gabece', 'wassce'] as ExamSystem[]).map((option) => (
-                                        <button
-                                            key={option}
-                                            type="button"
-                                            aria-pressed={state.examSystem === option}
-                                            onClick={() => onChange({ ...state, examSystem: option })}
-                                            className={`rounded-[8px] border-2 px-3 py-2 text-left text-xs font-extrabold transition-colors ${state.examSystem === option ? 'border-[#966908] bg-[#f0ebe3] text-[#966908]' : 'border-[#e4dfd8] bg-white text-[#1a1a1a] hover:border-[#966908]'}`}
-                                        >
-                                            {EXAM_LABELS[option]}
-                                        </button>
-                                    ))}
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setExamOpen(true)}
+                                    className="flex w-full items-center justify-between rounded-[8px] border-2 border-[#966908] bg-[#f0ebe3] px-3 py-2.5 text-left text-sm font-extrabold text-[#966908]"
+                                >
+                                    <span>{EXAM_LABELS[state.examSystem]}</span>
+                                    <span aria-hidden="true">Change</span>
+                                </button>
+                                {examOpen && (
+                                    <PickerSheet
+                                        title="Exam path"
+                                        selected={state.examSystem}
+                                        options={(['gabece', 'wassce'] as ExamSystem[]).map((option) => ({
+                                            value: option,
+                                            label: EXAM_LABELS[option],
+                                            detail: option === 'wassce' ? 'Grade 12 / Senior Secondary' : 'Grade 9 / Upper Basic',
+                                        }))}
+                                        onSelect={(value) => onChange({ ...state, examSystem: value as ExamSystem })}
+                                        onClose={() => setExamOpen(false)}
+                                    />
+                                )}
                                 <p className="text-[11px] font-semibold text-[#6c6660]">
                                     {state.examSystem === 'wassce' ? 'Grade 12 / Senior Secondary' : 'Grade 9 / Upper Basic'}. Your Past
                                     Papers tab will follow this choice.
