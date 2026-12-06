@@ -1,6 +1,8 @@
-import { ArrowLeft, Check, ChevronDown, ChevronRight, FileText, GraduationCap, Lock, Search, Shuffle, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Lock, Search, Shuffle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import objectiveIcon from '@/assets/icons/papers/objective-icon.svg';
+import theoryIcon from '@/assets/icons/papers/theory-icon.svg';
 import { PickerSheet } from '@/components/picker-sheet';
 import { PAPER_SUBJECTS } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
@@ -91,9 +93,7 @@ function PaperTypePicker({ onPick }: { onPick: (m: 'objective' | 'theory') => vo
                 onClick={() => onPick('objective')}
                 className={`${CARD} ${HOVER_CARD} flex items-center gap-4 p-5 text-left`}
             >
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#e8f0fe] text-[#1a73e8]">
-                    <GraduationCap className="size-5" />
-                </span>
+                <img src={objectiveIcon} alt="" className="size-12 shrink-0" />
                 <span className="min-w-0 flex-1">
                     <span className="block text-base font-medium text-[#202124]">Objective</span>
                     <span className="block text-sm text-[#5f6368]">Multiple choice questions, by year</span>
@@ -101,9 +101,7 @@ function PaperTypePicker({ onPick }: { onPick: (m: 'objective' | 'theory') => vo
                 <ChevronRight className="size-5 text-[#5f6368]" />
             </button>
             <div className={`${CARD} flex items-center gap-4 p-5 opacity-70`}>
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f1f3f4] text-[#5f6368]">
-                    <FileText className="size-5" />
-                </span>
+                <img src={theoryIcon} alt="" className="size-12 shrink-0" />
                 <span className="min-w-0 flex-1">
                     <span className="block text-base font-medium text-[#202124]">Theory</span>
                     <span className="block text-sm text-[#5f6368]">Coming soon</span>
