@@ -3,7 +3,7 @@ import profileIcon from '@/assets/icons/nav/profile.svg';
 import quizIcon from '@/assets/icons/nav/quiz.svg';
 import trophyIcon from '@/assets/icons/nav/trophy.svg';
 import { Flame, Heart, Star } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
@@ -26,6 +26,15 @@ const ProfileTab = lazy(loaders.profile);
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 
+// Keeps an opened tab mounted; hidden tabs cost nothing to show again.
+function Panel({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
+    return (
+        <div hidden={hidden}>
+            <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>{children}</Suspense>
+        </div>
+    );
+}
+
 const prefetchTab = (id: Tab) => {
     void loaders[id]().catch(() => undefined);
 };
@@ -41,6 +50,8 @@ export default function LearnPage() {
     const user = currentUser();
     const initial = new URLSearchParams(location.search).get('tab') as Tab | null;
     const [tab, setTab] = useState<Tab>(initial && TABS.some((t) => t.id === initial) ? initial : 'home');
+    // Tabs stay mounted once opened, so switching back is instant and keeps scroll/form state.
+    const [visited, setVisited] = useState<Set<Tab>>(() => new Set([tab]));
     const [state, setState] = useState<LearnState>(loadState);
 
     // Bring progress from the account on the server (the local copy is used until then).
@@ -79,7 +90,8 @@ export default function LearnPage() {
         setState({ ...s });
     };
     const switchTab = (t: Tab) => {
-        setTab(t);
+        startTransition(() => setTab(t));
+        setVisited((prev) => (prev.has(t) ? prev : new Set(prev).add(t)));
         history.replaceState(null, '', t === 'home' ? '/learn' : `/learn?tab=${t}`);
         window.scrollTo({ top: 0 });
     };
@@ -133,14 +145,26 @@ export default function LearnPage() {
                     </header>
 
                     <main className="pt-5">
-                        <div key={tab} className={styles.pageIn}>
-                            <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>
-                                {tab === 'home' && <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />}
-                                {tab === 'quiz' && <QuizTab state={state} />}
-                                {tab === 'league' && <LeagueTab state={state} displayName={displayName} />}
-                                {tab === 'profile' && <ProfileTab state={state} name={user.name} onChange={update} />}
-                            </Suspense>
-                        </div>
+                        {visited.has('home') && (
+                            <Panel hidden={tab !== 'home'}>
+                                <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />
+                            </Panel>
+                        )}
+                        {visited.has('quiz') && (
+                            <Panel hidden={tab !== 'quiz'}>
+                                <QuizTab state={state} />
+                            </Panel>
+                        )}
+                        {visited.has('league') && (
+                            <Panel hidden={tab !== 'league'}>
+                                <LeagueTab state={state} displayName={displayName} />
+                            </Panel>
+                        )}
+                        {visited.has('profile') && (
+                            <Panel hidden={tab !== 'profile'}>
+                                <ProfileTab state={state} name={user.name} onChange={update} />
+                            </Panel>
+                        )}
                     </main>
                 </div>
 
