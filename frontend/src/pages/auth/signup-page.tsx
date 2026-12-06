@@ -8,7 +8,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
-import { emailTaken, signUp } from '@/lib/auth';
+import { signUp } from '@/lib/auth';
 
 // Sign-up form. Demo: no email is sent; the code is always 123456.
 const DEMO_CODE = '123456';
@@ -105,7 +105,7 @@ export default function SignupPage() {
     const handleDetails = (e: FormEvent) => {
         e.preventDefault();
         setError('');
-        later(() => (emailTaken(email) ? setError('An account with this email already exists. Sign in instead.') : setStep('password')));
+        later(() => setStep('password'));
     };
 
     const handleSignup = (e: FormEvent) => {
@@ -122,9 +122,9 @@ export default function SignupPage() {
     const handleVerify = (e: FormEvent) => {
         e.preventDefault();
         setError('');
-        later(() => {
+        later(async () => {
             if (otp !== DEMO_CODE) return setError('Invalid code. In the demo the code is 123456.');
-            const err = signUp(name, email, password);
+            const err = await signUp(name, email, password);
             if (err) return setError(err);
             window.location.assign('/learn');
         });

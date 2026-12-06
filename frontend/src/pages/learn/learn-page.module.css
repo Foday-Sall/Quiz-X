@@ -146,3 +146,25 @@
         transform: translateY(0);
     }
 }
+
+/* Tab switch: a quick fade with a 4px lift. Short enough to feel instant. */
+.pageIn {
+    animation: pageIn 140ms ease-out both;
+}
+
+@keyframes pageIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pageIn {
+        animation: none;
+    }
+}

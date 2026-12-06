@@ -7,18 +7,28 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
-import { type LearnState, loadState, nextHeartInSeconds, saveState } from '@/lib/progress';
+import { type LearnState, loadState, nextHeartInSeconds, pullState, saveState } from '@/lib/progress';
 import '@/styles/app.css';
 import styles from './learn-page.module.css';
 import signOutSvg from '@/assets/icons/signout.svg';
 
-// Each tab is its own chunk, downloaded the first time it is opened.
-const HomeTab = lazy(() => import('@/components/learn/home-tab').then((m) => ({ default: m.HomeTab })));
-const QuizTab = lazy(() => import('@/components/learn/quiz-tab').then((m) => ({ default: m.QuizTab })));
-const LeagueTab = lazy(() => import('@/components/learn/league-tab').then((m) => ({ default: m.LeagueTab })));
-const ProfileTab = lazy(() => import('@/components/learn/profile-tab').then((m) => ({ default: m.ProfileTab })));
+// Each tab is its own chunk. The loaders are kept so tabs can be fetched ahead of time (see prefetchTab).
+const loaders = {
+    home: () => import('@/components/learn/home-tab').then((m) => ({ default: m.HomeTab })),
+    quiz: () => import('@/components/learn/quiz-tab').then((m) => ({ default: m.QuizTab })),
+    league: () => import('@/components/learn/league-tab').then((m) => ({ default: m.LeagueTab })),
+    profile: () => import('@/components/learn/profile-tab').then((m) => ({ default: m.ProfileTab })),
+};
+const HomeTab = lazy(loaders.home);
+const QuizTab = lazy(loaders.quiz);
+const LeagueTab = lazy(loaders.league);
+const ProfileTab = lazy(loaders.profile);
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
+
+const prefetchTab = (id: Tab) => {
+    void loaders[id]().catch(() => undefined);
+};
 
 const TABS: { id: Tab; label: string; src: string }[] = [
     { id: 'home', label: 'Home', src: houseIcon },
@@ -32,6 +42,11 @@ export default function LearnPage() {
     const initial = new URLSearchParams(location.search).get('tab') as Tab | null;
     const [tab, setTab] = useState<Tab>(initial && TABS.some((t) => t.id === initial) ? initial : 'home');
     const [state, setState] = useState<LearnState>(loadState);
+
+    // Bring progress from the account on the server (the local copy is used until then).
+    useEffect(() => {
+        void pullState().then((s) => setState({ ...s }));
+    }, []);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showHeartsModal, setShowHeartsModal] = useState(false);
     const [refillSeconds, setRefillSeconds] = useState(0);
@@ -45,6 +60,15 @@ export default function LearnPage() {
         return () => clearInterval(id);
     }, [showHeartsModal]);
     usePageMeta('Learn - Quiz Gm', 'Practise WASSCE and GABECE questions, track your progress and climb the league.');
+
+    // Fetch the other tabs in the background once the first screen is up, so switching is instant.
+    useEffect(() => {
+        const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
+        const id = idle(() => (['home', 'quiz', 'league', 'profile'] as Tab[]).forEach(prefetchTab));
+        return () => {
+            if (window.cancelIdleCallback) window.cancelIdleCallback(id as number);
+        };
+    }, []);
 
     if (!user) {
         location.replace('/login');
@@ -101,7 +125,7 @@ export default function LearnPage() {
                             <button
                                 onClick={() => setShowLogoutConfirm(true)}
                                 aria-label="Sign out"
-                                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#ff5a1f] bg-[#ff5a1f] text-white shadow-[0_5px_12px_rgba(255,90,31,0.2)] transition-all hover:border-[#ff7a4d] hover:bg-[#ff7a4d] sm:h-9 sm:w-9 md:h-10 md:w-10"
+                                className="flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-sm transition-all hover:bg-gray-50 sm:h-9 sm:w-9 md:h-10 md:w-10"
                             >
                                 <img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="size-5 md:size-6" />
                             </button>
@@ -109,7 +133,7 @@ export default function LearnPage() {
                     </header>
 
                     <main className="pt-5">
-                        <div key={tab} className="animate-in fade-in slide-in-from-bottom-1 duration-300">
+                        <div key={tab} className={styles.pageIn}>
                             <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>
                                 {tab === 'home' && <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />}
                                 {tab === 'quiz' && <QuizTab state={state} />}
@@ -132,6 +156,9 @@ export default function LearnPage() {
                                 key={id}
                                 type="button"
                                 onClick={() => switchTab(id)}
+                                onPointerEnter={() => prefetchTab(id)}
+                                onFocus={() => prefetchTab(id)}
+                                onTouchStart={() => prefetchTab(id)}
                                 className={`${styles.navItem} ${tab === id ? styles.active : ''}`}
                                 aria-pressed={tab === id}
                             >

@@ -3,9 +3,14 @@ import { currentUser } from '@/lib/auth';
 import { avatarColor, initialOf } from '@/lib/format';
 import { leaderboard } from '@/lib/league';
 import { type LearnState } from '@/lib/progress';
+import firstMedal from '@/assets/icons/medals/medal-first.svg';
+import secondMedal from '@/assets/icons/medals/medal-second.svg';
+import thirdMedal from '@/assets/icons/medals/medal-third.svg';
 import styles from './league-tab.module.css';
 
 const UNLOCK_AT = 5;
+const MEDALS = [firstMedal, secondMedal, thirdMedal];
+const MEDAL_NAMES = ['First place', 'Second place', 'Third place'];
 
 export function LeagueTab({ state, displayName }: { state: LearnState; displayName: string }) {
     const quizzesCompleted = state.attempts.length;
@@ -65,12 +70,29 @@ export function LeagueTab({ state, displayName }: { state: LearnState; displayNa
                 </div>
             </header>
 
-            <ol className={styles.list} aria-label="Top ten players">
-                {top.map((entry) => {
+            <ol className={styles.podium} aria-label="Top three players">
+                {[1, 0, 2].map((i) => top[i]).filter(Boolean).map((entry) => {
+                    const me = entry.userId === 'me';
+                    const place = entry.rank - 1;
+                    return (
+                        <li key={entry.userId} className={`${styles.podiumCard} ${place === 0 ? styles.podiumFirst : ''} ${me ? styles.me : ''}`}>
+                            <img src={MEDALS[place]} alt={MEDAL_NAMES[place]} className={styles.medal} draggable={false} />
+                            <span className={styles.avatar} style={{ background: avatarColor(entry.username) }} aria-hidden="true">
+                                {initialOf(entry.username)}
+                            </span>
+                            <span className={styles.podiumName}>{label(entry)}</span>
+                            <span className={styles.podiumXp}>{entry.totalXp.toLocaleString()} XP</span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <ol className={styles.list} aria-label="Players ranked four to ten">
+                {top.slice(3).map((entry) => {
                     const me = entry.userId === 'me';
                     return (
                         <li key={entry.userId} className={`${styles.row} ${me ? styles.me : ''}`}>
-                            <span className={`${styles.rank} ${entry.rank <= 3 ? styles.topRank : ''}`}>{entry.rank}</span>
+                            <span className={styles.rank}>{entry.rank}</span>
                             <span className={styles.avatar} style={{ background: avatarColor(entry.username) }} aria-hidden="true">
                                 {initialOf(entry.username)}
                             </span>

@@ -1,5 +1,6 @@
 import { ExamSystem, topicsFor } from '@/data/subjects';
 import { currentUser } from '@/lib/auth';
+import { pb } from '@/lib/pb';
 import { pctOf } from '@/lib/format';
 
 export interface Attempt {
@@ -98,9 +99,102 @@ export function loadState(): LearnState {
     return s;
 }
 
+const ownerId = (): string | undefined => pb.authStore.record?.id;
+/** Filter for the signed-in user's rows (PocketBase escapes the value). */
+const mine = (uid: string) => pb.filter('user = {:uid}', { uid });
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingState: LearnState | null = null;
+
+/** Saves the progress summary to PocketBase. If offline, the local copy is kept and the next save retries. */
+async function upsertState(s: LearnState) {
+    const uid = ownerId();
+    if (!uid) return;
+    const data = {
+        user: uid,
+        hearts: s.hearts,
+        heartsRefillFrom: s.heartsRefillFrom ?? null,
+        xp: s.xp,
+        streak: s.streak,
+        lastPlayed: s.lastPlayed ?? '',
+        examSystem: s.examSystem,
+        completed: s.completed,
+    };
+    try {
+        const row = await pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null);
+        if (row) await pb.collection('learn_state').update(row.id, data);
+        else await pb.collection('learn_state').create(data);
+    } catch {
+        /* offline or rejected: the local copy stays and the next change retries */
+    }
+}
+
+function queueSync(s: LearnState) {
+    if (!ownerId()) return;
+    pendingState = s;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+        if (pendingState) void upsertState(pendingState);
+        pendingState = null;
+    }, 800);
+}
+
 export function saveState(s: LearnState) {
     localStorage.setItem(key(), JSON.stringify(s));
+    queueSync(s);
 }
+
+/** Loads this account's progress from the server into the local copy, then returns it. */
+export async function pullState(): Promise<LearnState> {
+    const local = loadState();
+    const uid = ownerId();
+    if (!uid) return local;
+    try {
+        const [row, list] = await Promise.all([
+            pb.collection('learn_state').getFirstListItem(mine(uid)).catch(() => null),
+            pb.collection('attempts').getList<AttemptRecord>(1, 30, { filter: mine(uid), sort: '-completedAt' }),
+        ]);
+        const next: LearnState = {
+            ...local,
+            attempts: list.items.map(toAttempt),
+            ...(row && {
+                hearts: row.hearts ?? local.hearts,
+                heartsRefillFrom: row.heartsRefillFrom ?? null,
+                xp: row.xp ?? local.xp,
+                streak: row.streak ?? local.streak,
+                lastPlayed: row.lastPlayed || null,
+                examSystem: (row.examSystem as ExamSystem) || local.examSystem,
+                completed: row.completed ?? local.completed,
+            }),
+        };
+        saveState(next);
+        return next;
+    } catch {
+        return local;
+    }
+}
+
+/** A row from the `attempts` collection. */
+interface AttemptRecord {
+    id: string;
+    subject: string;
+    topicId?: string;
+    title: string;
+    mode: Attempt['mode'];
+    score: number;
+    totalQuestions: number;
+    completedAt: string;
+}
+
+const toAttempt = (r: AttemptRecord): Attempt => ({
+    id: r.id,
+    subject: r.subject,
+    topicId: r.topicId || undefined,
+    title: r.title,
+    mode: r.mode,
+    score: r.score,
+    totalQuestions: r.totalQuestions,
+    completedAt: r.completedAt,
+});
 
 export function subjectProgress(s: LearnState, slug: string): number {
     const list = topicsFor(slug);
@@ -122,6 +216,22 @@ export function recordAttempt(a: Omit<Attempt, 'id' | 'completedAt'>): { state: 
     if (a.topicId) s.completed[a.topicId] = Math.max(s.completed[a.topicId] ?? 0, pct);
     s.attempts = [{ ...a, id: crypto.randomUUID(), completedAt: new Date().toISOString() }, ...s.attempts].slice(0, 30);
     saveState(s);
+    const uid = ownerId();
+    if (uid) {
+        void pb
+            .collection('attempts')
+            .create({
+                user: uid,
+                subject: a.subject,
+                topicId: a.topicId ?? '',
+                title: a.title,
+                mode: a.mode,
+                score: a.score,
+                totalQuestions: a.totalQuestions,
+                completedAt: s.attempts[0].completedAt,
+            })
+            .catch(() => undefined);
+    }
     return { state: s, streakIncreased };
 }
 

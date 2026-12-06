@@ -24,19 +24,17 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setError('');
         setLoading(true);
-        setTimeout(() => {
-            const err = signIn(email, password);
-            if (err) {
-                setError(err);
-                setLoading(false);
-            } else {
-                window.location.assign(safeNext());
-            }
-        }, 500);
+        const err = await signIn(email, password);
+        if (err) {
+            setError(err);
+            setLoading(false);
+        } else {
+            window.location.assign(safeNext());
+        }
     };
 
     return (

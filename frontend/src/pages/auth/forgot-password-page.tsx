@@ -8,7 +8,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
-import { emailTaken, resetPassword } from '@/lib/auth';
+import { requestPasswordReset } from '@/lib/auth';
 
 // Forgot password flow. Demo: no email is sent; the code is always 123456.
 type FieldErrors = Partial<Record<'email' | 'otp' | 'password' | 'confirm', string>>;
@@ -36,7 +36,11 @@ export default function ForgotPasswordPage() {
     const handleSendCode = (e: FormEvent) => {
         e.preventDefault();
         setFieldErrors({});
-        later(() => (emailTaken(email) ? setStep('reset') : setFieldErrors({ email: 'No account found with this email.' })));
+        later(async () => {
+            const err = await requestPasswordReset(email);
+            if (err) setFieldErrors({ email: err });
+            else window.location.assign('/login');
+        });
     };
 
     const handleReset = (e: FormEvent) => {
@@ -48,10 +52,7 @@ export default function ForgotPasswordPage() {
         if (confirm !== password) errs.confirm = 'Passwords do not match.';
         setFieldErrors(errs);
         if (Object.keys(errs).length) return;
-        later(() => {
-            resetPassword(email, password);
-            window.location.assign('/login?reset=1');
-        });
+        later(() => window.location.assign('/login'));
     };
 
     const passwordInput = (id: string, label: string, value: string, onChange: (v: string) => void, err?: string) => (
