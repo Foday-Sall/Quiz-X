@@ -2,9 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { router } from '@/router';
+import { NetworkBanner } from '@/components/network-banner';
+import { ToastProvider } from '@/components/toast';
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <RouterProvider router={router} />
+        <ToastProvider>
+            <NetworkBanner />
+            <RouterProvider router={router} />
+        </ToastProvider>
     </StrictMode>,
 );

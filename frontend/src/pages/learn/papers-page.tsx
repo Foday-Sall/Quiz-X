@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PAPER_SUBJECTS } from '@/data/subjects';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { fetchPapers, loadPaper, type PaperSummary } from '@/lib/papers';
+import { userMessage } from '@/lib/network';
 import '@/styles/app.css';
 
 /* Past paper chooser: pick a subject and paper, then play it in the original quiz. */
@@ -113,16 +114,17 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     const [error, setError] = useState('');
     const [opening, setOpening] = useState<number | null>(null);
     const [year, setYear] = useState<number | null>(null);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let alive = true;
         fetchPapers(slug)
             .then((rows) => alive && setPapers(rows))
-            .catch((e: Error) => alive && setError(e.message));
+            .catch((e: unknown) => alive && setError(userMessage(e)));
         return () => {
             alive = false;
         };
-    }, [slug]);
+    }, [slug, attempt]);
 
     const open = async (paper: PaperSummary) => {
         setOpening(paper.id);
@@ -130,12 +132,23 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
             await loadPaper(slug, paper);
             navigate(`/learn/${slug}/quiz?mode=past-paper&paper=${paper.id}&from=quiz`);
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'This paper could not be loaded.');
+            setError(userMessage(e));
             setOpening(null);
         }
     };
 
-    if (error) return <Notice text="Could not load papers. Try again in a moment." onBack={onBack} />;
+    if (error)
+        return (
+            <Notice
+                text={error}
+                onBack={onBack}
+                onRetry={() => {
+                    setError('');
+                    setPapers(null);
+                    setAttempt((n) => n + 1);
+                }}
+            />
+        );
     if (!papers) return <Loading />;
     if (papers.length === 0) return <Notice text="No objective papers for this subject yet." onBack={onBack} />;
 
@@ -237,17 +250,28 @@ function Loading() {
     );
 }
 
-function Notice({ text, onBack }: { text: string; onBack: () => void }) {
+function Notice({ text, onBack, onRetry }: { text: string; onBack: () => void; onRetry?: () => void }) {
     return (
-        <section className={`${CARD} p-8 text-center`}>
+        <section className={`${CARD} p-8 text-center`} role="alert">
             <p className="text-sm text-[#5f6368]">{text}</p>
-            <button
-                type="button"
-                onClick={onBack}
-                className="mt-5 rounded-full bg-[#1a73e8] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1765cc]"
-            >
-                Back
-            </button>
+            <div className="mt-5 flex items-center justify-center gap-3">
+                {onRetry && (
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className="rounded-full bg-[#1a73e8] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1765cc]"
+                    >
+                        Try again
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={onBack}
+                    className="rounded-full px-6 py-2.5 text-sm font-medium text-[#1a73e8] transition hover:bg-[#e8f0fe]"
+                >
+                    Back
+                </button>
+            </div>
         </section>
     );
 }
