@@ -90,12 +90,11 @@ function awardBadge(badge: string) {
     }
 }
 
-/** A random set of `size` questions from a paper, kept in paper order. 0 means the whole paper. */
-function pickRound(questions: Question[], size: number): Question[] {
-    if (size <= 0 || size >= questions.length) return questions;
-    const picked = new Set<number>();
-    while (picked.size < size) picked.add(Math.floor(Math.random() * questions.length));
-    return [...picked].sort((a, b) => a - b).map((i) => questions[i]);
+/** One round of a paper: `size` questions from question number `start` (1-based), in paper order. 0 size means to the end. */
+function paperRound(questions: Question[], start: number, size: number): Question[] {
+    const from = Math.min(Math.max(start, 1) - 1, questions.length);
+    const to = size > 0 ? from + size : questions.length;
+    return questions.slice(from, to);
 }
 
 /** A heading that fits the score: celebrate high scores, encourage low ones. */
@@ -148,18 +147,26 @@ export default function QuizPage() {
     // A past paper plays the questions loaded for the paper the player picked.
     const paperId = params.get('paper') ?? '';
     const paperCache = mode === 'past-paper' && paperId ? readPaperCache(paperId) : null;
-    // The player can choose a shorter round (10/20/30 questions) from a full paper.
+    // A round is a run of questions in paper order: `start` is its first question (1-based), `count` its length.
     const roundSize = Number(params.get('count')) || 0;
-    const roundTag = paperCache && roundSize > 0 && roundSize < paperCache.questions.length ? `-n${roundSize}` : '';
+    const roundStart = Math.max(1, Number(params.get('start')) || 1);
+    const roundLength = paperCache ? (roundSize > 0 ? roundSize : paperCache.questions.length) : 0;
+    const isRound = paperCache !== null && (roundStart > 1 || (roundSize > 0 && roundSize < paperCache.questions.length));
+    const roundTag = isRound ? `-q${roundStart}-n${roundSize}` : '';
+    const roundLabel =
+        paperCache && isRound
+            ? ` · Q${roundStart}–${Math.min(roundStart + roundLength - 1, paperCache.questions.length)}`
+            : '';
     const fromTab = params.get('from') === 'quiz' || mode === 'past-paper' ? 'quiz' : 'home';
     const backHref = topic ? `/learn/${subject}?from=${fromTab}` : `/learn?tab=${fromTab}`;
     const backLabel = topic ? 'Back to topics' : 'Back to Learn';
-    const title = topic?.title ?? (mode === 'past-paper' ? (paperCache ? `Past paper ${paperCache.year}` : 'Past paper') : 'Practice');
+    const title =
+        topic?.title ?? (mode === 'past-paper' ? (paperCache ? `Past paper ${paperCache.year}${roundLabel}` : 'Past paper') : 'Practice');
     const key = draftKey(subject, topic?.id ?? (paperCache ? `paper-${paperId}${roundTag}` : mode));
     usePageMeta(`${title} - Quiz Gm`, 'Quiz Gm practice quiz');
 
     const [start] = useState(() =>
-        startOrResume(key, subject, paperCache ? pickRound(paperCache.questions, roundTag ? roundSize : 0) : null),
+        startOrResume(key, subject, paperCache ? paperRound(paperCache.questions, roundStart, roundSize) : null),
     );
     const [questions, setQuestions] = useState<Question[]>(start.draft?.questions ?? []);
     const [index, setIndex] = useState(start.draft?.index ?? 0);
@@ -310,7 +317,7 @@ export default function QuizPage() {
             return;
         }
         // Check the questions before spending a heart, as startFresh does.
-        const next = paperCache ? pickRound(paperCache.questions, roundTag ? roundSize : 0) : questionsFor(subject, QUESTION_COUNT);
+        const next = paperCache ? paperRound(paperCache.questions, roundStart, roundSize) : questionsFor(subject, QUESTION_COUNT);
         if (!next.length) return;
         setQuestions(next);
         setHearts(spendHeart());

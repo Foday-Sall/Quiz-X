@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronRight, FileText, GraduationCap, Lock, Search, Shuffle, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, FileText, GraduationCap, Lock, Search, Shuffle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PickerSheet } from '@/components/picker-sheet';
@@ -10,15 +10,14 @@ import { userMessage } from '@/lib/network';
 import '@/styles/app.css';
 import styles from './papers-page.module.css';
 
-/* Past paper chooser: pick a subject and paper, then play it in the original quiz. */
+/* Past paper chooser: pick a subject, then a year, then a round (a run of questions in paper order). */
 
 const ALIASES: Record<string, string> = { agriculture: 'agricultural', accounting: 'financialaccounting' };
 
 const PAGE = "min-h-screen bg-[#f8f9fb] font-['Google_Sans','Roboto',system-ui,sans-serif] text-[#202124]";
 const CARD = 'rounded-2xl border border-[#dadce0] bg-white shadow-[0_1px_2px_rgba(60,64,67,0.08)]';
 const HOVER_CARD = 'transition hover:shadow-[0_2px_8px_rgba(60,64,67,0.16)] active:scale-[0.99] disabled:opacity-60';
-const ICON_BUBBLE = 'grid size-11 shrink-0 place-items-center rounded-full bg-[#e8f0fe] text-[#1a73e8]';
-const CHIP = 'inline-flex items-center rounded-full bg-[#e8f0fe] px-2.5 py-0.5 text-xs font-medium text-[#1967d2]';
+const TEXT_BUTTON = 'text-sm font-medium text-[#1a73e8] hover:underline';
 
 function subjectLabel(exam: 'wassce' | 'gabece', slug: string): string {
     return PAPER_SUBJECTS[exam].find((s) => s.slug === slug)?.label ?? slug;
@@ -48,19 +47,18 @@ export default function PapersPage() {
                     >
                         <ArrowLeft className="size-5" />
                     </Link>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium uppercase tracking-wide text-[#5f6368]">{exam.toUpperCase()} past papers</p>
-                        <button
-                            type="button"
-                            onClick={() => setSubjectOpen(true)}
-                            className="flex max-w-full items-center gap-1 truncate text-xl font-normal text-[#202124] hover:underline"
-                        >
-                            <span className="truncate">{label}</span>
-                            <span aria-hidden="true" className="text-sm text-[#1a73e8]">
-                                ▾
-                            </span>
-                        </button>
+                        <h1 className="truncate text-xl font-normal text-[#202124]">{label}</h1>
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setSubjectOpen(true)}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium text-[#1a73e8] transition hover:bg-[#e8f0fe]"
+                    >
+                        Subject
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                    </button>
                 </div>
             </header>
 
@@ -93,7 +91,7 @@ function PaperTypePicker({ onPick }: { onPick: (m: 'objective' | 'theory') => vo
                 onClick={() => onPick('objective')}
                 className={`${CARD} ${HOVER_CARD} flex items-center gap-4 p-5 text-left`}
             >
-                <span className={ICON_BUBBLE}>
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#e8f0fe] text-[#1a73e8]">
                     <GraduationCap className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -134,12 +132,12 @@ function ComingSoon({ title = 'Theory papers are coming soon', onBack }: { title
 
 function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     const navigate = useNavigate();
+    const toast = useToast();
     const [papers, setPapers] = useState<PaperSummary[] | null>(null);
     const [error, setError] = useState('');
-    const [opening, setOpening] = useState<number | null>(null);
+    const [opening, setOpening] = useState<string | null>(null);
     const [year, setYear] = useState<number | null>(null);
     const [attempt, setAttempt] = useState(0);
-    const toast = useToast();
     const [query, setQuery] = useState('');
     const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
     const [count, setCountState] = useState<QuestionCount>(readCount);
@@ -158,15 +156,18 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
         };
     }, [slug, attempt]);
 
-    const open = async (paper: PaperSummary) => {
-        setOpening(paper.id);
+    const open = async (paper: PaperSummary, round: Round) => {
+        const key = `${paper.id}:${round.start}`;
+        setOpening(key);
         try {
             await loadPaper(slug, paper);
-            const size = count === 'all' || count >= paper.questions ? '' : `&count=${count}`;
-            navigate(`/learn/${slug}/quiz?mode=past-paper&paper=${paper.id}${size}&from=quiz`);
+            const q = new URLSearchParams({ mode: 'past-paper', paper: String(paper.id), from: 'quiz' });
+            if (count !== 'all') q.set('count', String(count));
+            if (round.start > 1) q.set('start', String(round.start));
+            navigate(`/learn/${slug}/quiz?${q.toString()}`);
         } catch (e) {
-            // Keep the list on screen; just say what went wrong so the player can tap again.
-            toast.show(`${userMessage(e)} Tap the paper to try again.`);
+            // Keep the list on screen; say what went wrong so the player can tap again.
+            toast.show(`${userMessage(e)} Tap the round to try again.`);
             setOpening(null);
         }
     };
@@ -186,69 +187,75 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     if (!papers) return <Loading />;
     if (papers.length === 0) return <Notice text="No objective papers for this subject yet." onBack={onBack} />;
 
-    const years = sortYears(groupByYear(papers), order).filter((row) => matches(row, query));
-    const chosen = year === null ? null : (groupByYear(papers).find((row) => row.year === year) ?? null);
-    const begin = (paper: PaperSummary) => {
-        if (opening === null) void open(paper);
-    };
+    const allYears = groupByYear(papers);
+    const chosen = year === null ? null : (allYears.find((row) => row.year === year) ?? null);
 
     if (chosen) {
         return (
             <section className={styles.fadeUp}>
-                <div className="mb-4 flex items-center justify-between">
-                    <button type="button" onClick={() => setYear(null)} className="text-sm font-medium text-[#1a73e8] hover:underline">
+                <div className="mb-5 flex items-center justify-between">
+                    <button type="button" onClick={() => setYear(null)} className={TEXT_BUTTON}>
                         ← All years
                     </button>
-                    <p className="text-sm font-medium text-[#5f6368]">{chosen.year}</p>
+                    <h2 className="text-2xl font-normal tabular-nums text-[#202124]">{chosen.year}</h2>
                 </div>
-                <CountPicker value={count} onChange={setCount} />
-                <div className="mt-4 grid gap-3">
-                    {chosen.papers.map((paper, index) => (
-                        <button
-                            key={paper.id}
-                            type="button"
-                            disabled={opening !== null}
-                            onClick={() => begin(paper)}
-                            style={{ animationDelay: `${index * 50}ms` }}
-                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} flex items-center gap-4 p-4 text-left`}
-                        >
-                            <span className={ICON_BUBBLE}>
-                                <span className="text-sm font-medium">{index + 1}</span>
-                            </span>
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-[#202124]">
-                                    {paperLabel(paper, chosen.papers.length)}
-                                </span>
-                                <span className="mt-1 inline-block">
-                                    <span className={CHIP}>{questionLabel(paper.questions, count)}</span>
-                                </span>
-                            </span>
-                            {opening === paper.id ? (
-                                <span className={styles.spinner} aria-label="Opening" />
-                            ) : (
-                                <ChevronRight className="size-5 text-[#5f6368]" />
+
+                <div className={`${CARD} mb-5 p-4`}>
+                    <CountPicker value={count} onChange={setCount} />
+                </div>
+
+                {chosen.papers.map((paper) => {
+                    const rounds = roundsOf(paper.questions, count);
+                    return (
+                        <div key={paper.id} className="mb-6">
+                            {chosen.papers.length > 1 && (
+                                <p className="mb-2 px-1 text-sm font-medium text-[#5f6368]">{paperLabel(paper, chosen.papers.length)}</p>
                             )}
-                        </button>
-                    ))}
-                </div>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {rounds.map((round, index) => {
+                                    const key = `${paper.id}:${round.start}`;
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            disabled={opening !== null}
+                                            onClick={() => void open(paper, round)}
+                                            style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+                                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} relative flex flex-col items-start gap-1 p-4 text-left`}
+                                        >
+                                            <span className="text-xs font-medium uppercase tracking-wide text-[#5f6368]">
+                                                {rounds.length === 1 ? 'Full paper' : `Round ${index + 1}`}
+                                            </span>
+                                            <span className="text-lg font-medium text-[#202124]">
+                                                {rounds.length === 1 ? `${round.end} questions` : `Q${round.start}–${round.end}`}
+                                            </span>
+                                            {rounds.length > 1 && (
+                                                <span className="text-sm text-[#5f6368]">{round.end - round.start + 1} questions</span>
+                                            )}
+                                            {opening === key && <span className={`${styles.spinner} absolute top-4 right-4`} aria-label="Opening" />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    );
+                })}
             </section>
         );
     }
 
+    const years = sortYears(allYears, order).filter((row) => matches(row, query));
     const random = () => {
-        const all = groupByYear(papers);
-        const row = all[Math.floor(Math.random() * all.length)];
-        if (!row) return;
-        if (row.papers.length === 1) begin(row.papers[0]);
-        else setYear(row.year);
+        const row = allYears[Math.floor(Math.random() * allYears.length)];
+        if (row) setYear(row.year);
     };
 
     return (
         <section className={styles.fadeUp}>
             <div className="mb-3 flex items-center justify-between">
-                <p className="text-base font-medium text-[#202124]">Pick a year</p>
-                <button type="button" onClick={onBack} className="text-sm font-medium text-[#1a73e8] hover:underline">
-                    Change type
+                <h2 className="text-base font-medium text-[#202124]">Choose a year</h2>
+                <button type="button" onClick={onBack} className={TEXT_BUTTON}>
+                    Paper type
                 </button>
             </div>
 
@@ -282,19 +289,15 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                         {value === 'newest' ? 'Newest first' : 'Oldest first'}
                     </button>
                 ))}
-                <button type="button" onClick={random} disabled={opening !== null} className={`${styles.chip} ${styles.chipAccent}`}>
+                <button type="button" onClick={random} className={styles.chip}>
                     <Shuffle className="size-4" aria-hidden="true" /> Surprise me
                 </button>
-            </div>
-
-            <div className="mt-4">
-                <CountPicker value={count} onChange={setCount} />
             </div>
 
             {years.length === 0 ? (
                 <div className={`${CARD} mt-4 p-8 text-center`}>
                     <p className="text-sm text-[#5f6368]">No papers match “{query}”.</p>
-                    <button type="button" onClick={() => setQuery('')} className="mt-3 text-sm font-medium text-[#1a73e8] hover:underline">
+                    <button type="button" onClick={() => setQuery('')} className={`${TEXT_BUTTON} mt-3`}>
                         Clear search
                     </button>
                 </div>
@@ -304,19 +307,15 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                         <button
                             key={row.year}
                             type="button"
-                            disabled={opening !== null}
-                            onClick={() => (row.papers.length === 1 ? begin(row.papers[0]) : setYear(row.year))}
+                            onClick={() => setYear(row.year)}
                             style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
-                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} relative flex flex-col items-start gap-2 p-4 text-left`}
+                            className={`${CARD} ${HOVER_CARD} ${styles.cardIn} flex flex-col items-start gap-1 p-4 text-left`}
                         >
                             <span className="text-2xl font-normal tabular-nums text-[#202124]">{row.year}</span>
-                            <span className={CHIP}>
-                                {questionLabel(row.questions, count)}
+                            <span className="text-sm text-[#5f6368]">
+                                {row.questions} questions
                                 {row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
                             </span>
-                            {row.papers.some((paper) => paper.id === opening) && (
-                                <span className={`${styles.spinner} absolute top-4 right-4`} aria-label="Opening" />
-                            )}
                         </button>
                     ))}
                 </div>
@@ -325,7 +324,7 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     );
 }
 
-/** How many questions to play from a paper. Remembered on this device. */
+/** How many questions a round holds. Remembered on this device. */
 function CountPicker({ value, onChange }: { value: QuestionCount; onChange: (value: QuestionCount) => void }) {
     return (
         <div>
@@ -353,14 +352,24 @@ type QuestionCount = 10 | 20 | 30 | 'all';
 const COUNTS: QuestionCount[] = [10, 20, 30, 'all'];
 const COUNT_KEY = 'qx-paper-count';
 
+type Round = { start: number; end: number };
+
+/** Rounds run in paper order: Q1–10, Q11–20, and so on. The last round can be shorter. */
+function roundsOf(total: number, size: QuestionCount): Round[] {
+    if (size === 'all' || size >= total) return [{ start: 1, end: total }];
+    const rounds: Round[] = [];
+    for (let start = 1; start <= total; start += size) rounds.push({ start, end: Math.min(start + size - 1, total) });
+    return rounds;
+}
+
 function readCount(): QuestionCount {
     try {
         const saved = localStorage.getItem(COUNT_KEY);
         if (saved === 'all') return 'all';
         const n = Number(saved);
-        return n === 10 || n === 20 || n === 30 ? n : 'all';
+        return n === 10 || n === 20 || n === 30 ? n : 10;
     } catch {
-        return 'all';
+        return 10;
     }
 }
 
@@ -370,11 +379,6 @@ function saveCount(value: QuestionCount) {
     } catch {
         /* storage blocked: the choice still applies to this visit */
     }
-}
-
-/** "20 of 50 questions" when a round is shorter than the paper, otherwise "50 questions". */
-function questionLabel(total: number, count: QuestionCount) {
-    return count !== 'all' && count < total ? `${count} of ${total} questions` : `${total} questions`;
 }
 
 type YearRow = ReturnType<typeof groupByYear>[number];
@@ -401,7 +405,7 @@ function groupByYear(papers: PaperSummary[]) {
     return [...byYear.values()].sort((a, b) => b.year - a.year);
 }
 
-/** A readable name for one paper when a year has several: the title, or "Paper 1" if there is none. */
+/** A readable name for one paper when a year has several: the title, or "Paper N" if there is none. */
 function paperLabel(paper: PaperSummary, total: number): string {
     if (paper.title && total === 1) return paper.title;
     if (paper.title) return paper.title.replace(/^WASSCE\s+\d{4}\s+/i, '');
