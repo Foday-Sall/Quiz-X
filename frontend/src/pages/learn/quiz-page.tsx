@@ -20,7 +20,7 @@ import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { pctOf } from '@/lib/format';
 import { getDisplayQuestion, hasLongQuestionContent, renderQuestionText } from '@/lib/question-display';
-import { isCompactFormula, isLongCompactFormula, renderMathText } from '@/lib/math';
+import { renderMathText } from '@/lib/math';
 import { loadState, nextHeartInSeconds, recordAttempt, spendHeart } from '@/lib/progress';
 import { isMuted, playSound, preloadSounds, setMuted } from '@/lib/sounds';
 import '@/styles/app.css';
@@ -107,7 +107,8 @@ function startOrResume(key: string, subject: string) {
 
 function startFresh(key: string, subject: string) {
     const draft = readDraft(key);
-    if (draft && draft.questions.length) return { draft, resumed: true, outOfHearts: false };
+    // A resumed quiz uses the shared heart pool as it is now, so a heart spent in another quiz is not double counted.
+    if (draft && draft.questions.length) return { draft: { ...draft, hearts: loadState().hearts }, resumed: true, outOfHearts: false };
     if (loadState().hearts <= 0) return { draft: null, resumed: false, outOfHearts: true };
     const fresh: Draft = {
         questions: questionsFor(subject, QUESTION_COUNT),
@@ -487,7 +488,7 @@ export default function QuizPage() {
                                             </div>
                                             <div
                                                 key={`${questions[0]?.q}-${index}`}
-                                                className={`${styles.gameAnswersGrid} game-answers-grid${q.options.some((o) => isLongCompactFormula(o)) ? ' formula-long-options' : ''}`}
+                                                className={`${styles.gameAnswersGrid} game-answers-grid`}
                                             >
                                                 {q.options.map((option, idx) => {
                                                     const st = answerState(idx);
@@ -502,8 +503,8 @@ export default function QuizPage() {
                                                         >
                                                             <span className={styles.answerCircle} aria-hidden="true" />
                                                             <span
-                                                                className={`${styles.answerText} answer-text${isCompactFormula(option) ? ' compact-formula' : ''}`}
-                                                                dangerouslySetInnerHTML={{ __html: renderMathText(option, { compact: true }) }}
+                                                                className={`${styles.answerText} answer-text`}
+                                                                dangerouslySetInnerHTML={{ __html: renderMathText(option) }}
                                                             />
                                                         </button>
                                                     );

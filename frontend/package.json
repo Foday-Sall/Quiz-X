@@ -16,7 +16,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "input-otp": "^1.5.0",
-    "katex": "^0.18.10",
     "lottie-web": "^5.13.0",
     "lucide-react": "^0.475.0",
     "radix-ui": "^1.8.2",

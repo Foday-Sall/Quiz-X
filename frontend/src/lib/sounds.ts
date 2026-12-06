@@ -15,14 +15,22 @@ export type SoundId = keyof typeof SOUNDS;
 const MUTED_KEY = 'quizMuted';
 const cache = new Map<SoundId, HTMLAudioElement>();
 
-/** Loads every sound up front so the first play has no delay. */
-export function preloadSounds() {
-    for (const id of Object.keys(SOUNDS) as SoundId[]) {
-        if (cache.has(id)) continue;
-        const audio = new Audio(SOUNDS[id]);
+/** Sounds played on every answer: loaded as soon as a quiz opens, so they start instantly. */
+const EARLY: SoundId[] = ['correct', 'wrong', 'pop'];
+
+/** Loads one sound (once). The streak and win sounds are only downloaded when first needed. */
+function load(id: SoundId): HTMLAudioElement {
+    let audio = cache.get(id);
+    if (!audio) {
+        audio = new Audio(SOUNDS[id]);
         audio.preload = 'auto';
         cache.set(id, audio);
     }
+    return audio;
+}
+
+export function preloadSounds() {
+    EARLY.forEach(load);
 }
 
 export const isMuted = () => localStorage.getItem(MUTED_KEY) === '1';
@@ -30,8 +38,7 @@ export const setMuted = (muted: boolean) => localStorage.setItem(MUTED_KEY, mute
 
 export function playSound(id: SoundId, volume = 0.3, playbackRate = 1) {
     if (isMuted()) return;
-    preloadSounds();
-    const audio = cache.get(id)!;
+    const audio = load(id);
     try {
         audio.currentTime = 0;
         audio.volume = volume;

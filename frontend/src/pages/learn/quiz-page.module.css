@@ -459,25 +459,6 @@ body {
     letter-spacing: -0.075em;
     vertical-align: 0.04em;
 }
-.root .question-text .katex-display,
-.root .cloze-desktop-passage-text .katex-display,
-.root .passage-reader-text .katex-display {
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0.15em 0;
-}
-.root .answer-text .katex {
-    white-space: nowrap;
-}
-
-.root .answer-text .katex,
-.root .question-text .katex,
-.root .cloze-desktop-passage-text .katex,
-.root .passage-reader-text .katex {
-    font-size: 1.08em;
-}
-
 .root .game-main-content:has(.cloze-question-layout) {
     width: min(100%, 760px);
     max-width: 760px;
@@ -783,12 +764,7 @@ body {
     line-height: 1.24;
     letter-spacing: 0.01em;
     font-variant-ligatures: none;
-}
-.root .chemistry-quiz .answer-text .katex {
-    white-space: nowrap;
-    font-size: 1.06em;
-}
-.root .answer-text.compact-formula {
+}.root .answer-text.compact-formula {
     white-space: normal;
 }
 .root .answer-text {

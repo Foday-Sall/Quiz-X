@@ -1,429 +1,217 @@
-.root .league-modern {
-    max-width: 760px;
+/* League tab: calm list layout, inspired by clean sign-in style screens. No boxes, shadows or medal art. */
+
+.root {
+    --ink: #1b1b19;
+    --muted: #6b6a63;
+    --line: #ebe8e1;
+    --tint: #fff3ec;
+    --accent: #ff3e00;
+    max-width: 560px;
     margin: 0 auto;
-    padding: 0 1rem 2rem;
-    color: #050505;
+    padding: 8px 4px 32px;
+    color: var(--ink);
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
-.root .league-modern-header {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin: 0.25rem 0 1.4rem;
+
+.eyebrow {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
-.root .league-eyebrow {
-    margin: 0 0 0.2rem;
-    color: #ff3e00;
-    font-size: 0.7rem;
-    font-weight: 900;
-    letter-spacing: 0.18em;
-}
-.root .league-modern h1 {
+
+.heading {
     margin: 0;
-    font-size: clamp(2rem, 8vw, 3.25rem);
-    line-height: 0.95;
-    font-weight: 950;
-    letter-spacing: -0.07em;
-}
-.root .league-header-stat {
-    min-width: 88px;
-    padding: 0.55rem 0.7rem;
-    border: 2px solid #050505;
-    border-radius: 10px;
-    background: #fff9f4;
-    box-shadow: 3px 3px 0 #050505;
-    text-align: right;
-}
-.root .league-header-stat span {
-    display: block;
-    font-size: 0.56rem;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-}
-.root .league-header-stat strong {
-    display: block;
-    color: #ff3e00;
-    font-size: 1.4rem;
+    font-size: clamp(28px, 6vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.1;
 }
-.root .podium {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: end;
-    gap: 0.65rem;
-    min-height: 285px;
-    padding: 0.75rem 0.25rem 0;
-    border: 2px solid #201b18;
-    border-radius: 20px 20px 14px 14px;
-    background: radial-gradient(circle at 50% 20%, #fff1bd 0, #fffaf4 44%, #fffdf9 100%);
-    box-shadow: 4px 5px 0 rgba(32, 27, 24, 0.16);
-    overflow: hidden;
+
+.header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 12px 24px;
 }
-.root .podium-player {
-    position: relative;
+
+.rankBox {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    min-width: 0;
-    text-align: center;
+    align-items: flex-end;
+    text-align: right;
 }
-.root .podium-player.is-first {
-    order: 2;
-    z-index: 2;
+
+.rankBox span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
 }
-.root .podium-player.is-second {
-    order: 1;
+
+.rankBox strong {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.1;
 }
-.root .podium-player.is-third {
-    order: 3;
-}
-.root .podium-rank {
-    position: absolute;
-    top: 0;
-    z-index: 3;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 2px solid #201b18;
-    border-radius: 50%;
-    background: #fffdf9;
-    color: #201b18;
-    font-size: 0.9rem;
-    font-weight: 950;
-    box-shadow: 2px 2px 0 rgba(32, 27, 24, 0.2);
-}
-.root .is-first .podium-rank {
-    background: #ffe7a3;
-}
-.root .is-second .podium-rank {
-    background: #dce7ff;
-}
-.root .is-third .podium-rank {
-    background: #ffd7c8;
-}
-.root .podium-avatar {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: clamp(58px, 14vw, 84px);
-    height: clamp(58px, 14vw, 84px);
-    margin-top: 1.1rem;
-    border: 2px solid #201b18;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 1.3rem;
-    font-weight: 950;
-    overflow: hidden;
-    box-shadow: 2px 3px 0 rgba(32, 27, 24, 0.18);
-}
-.root .podium-avatar img,
-.root .league-list-avatar img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.root .podium-medal {
-    position: absolute;
-    top: 1.85rem;
-    right: calc(50% - clamp(45px, 11vw, 70px));
-    width: clamp(25px, 7vw, 42px);
-    height: clamp(25px, 7vw, 42px);
-    object-fit: contain;
-    filter: drop-shadow(2px 2px 0 rgba(32, 27, 24, 0.2));
-}
-.root .podium-player strong {
-    max-width: 100%;
-    margin-top: 0.55rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: clamp(0.72rem, 2.7vw, 0.95rem);
-}
-.root .podium-player > span:not(.podium-rank) {
-    color: #ff3e00;
-    font-size: 0.7rem;
-    font-weight: 900;
-}
-.root .podium-block {
-    width: 100%;
-    margin-top: 0.55rem;
-    border: 2px solid #201b18;
-    border-bottom: 0;
-    border-radius: 10px 10px 0 0;
-    background: #ffe7a3;
-    box-shadow: inset 0 8px 0 rgba(255, 255, 255, 0.28);
-}
-.root .is-first .podium-block {
-    height: 72px;
-    background: #ffe7a3;
-}
-.root .is-second .podium-block {
-    height: 48px;
-    background: #dce7ff;
-}
-.root .is-third .podium-block {
-    height: 34px;
-    background: #ddf4e8;
-}
-.root .podium-player.is-me .podium-avatar {
-    outline: 4px solid #2f62e9;
-    outline-offset: 2px;
-}
-.root .league-list-card,
-.root .league-you {
-    margin-top: 1rem;
-    border: 2px solid #201b18;
-    border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: 3px 4px 0 rgba(32, 27, 24, 0.14);
-    overflow: hidden;
-}
-.root .league-list-topline {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.72rem 0.9rem 0.72rem 1.05rem;
-    border-bottom: 1px solid #eadfd6;
-    background: #fff9f1;
-    color: #201b18;
-    font-size: 0.63rem;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-}
-.root .league-list-topline::before {
-    content: '';
-    width: 5px;
-    margin: -0.72rem 0.65rem -0.72rem -1.05rem;
-    background: #ff7043;
-}
-.root .league-list {
+
+.list {
     margin: 0;
     padding: 0;
     list-style: none;
-    counter-reset: rank 3;
+    border-top: 1px solid var(--line);
 }
-.root .league-list li,
-.root .league-you {
+
+.row {
     display: grid;
-    grid-template-columns: 2rem 2.4rem minmax(0, 1fr) auto;
+    grid-template-columns: 28px 36px 1fr auto;
     align-items: center;
-    gap: 0.7rem;
-    min-height: 59px;
-    padding: 0.45rem 0.75rem;
-    border-bottom: 1px solid #e8e2dc;
+    gap: 12px;
+    min-height: 60px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
 }
-.root .league-list li:last-child {
-    border-bottom: 0;
-}
-.root .league-list li.is-me,
-.root .league-you {
-    background: #eaf0ff;
-}
-.root .league-list-rank {
-    color: #6c6660;
-    font-size: 0.8rem;
-    font-weight: 950;
+
+.rank {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
     text-align: center;
+    font-variant-numeric: tabular-nums;
 }
-.root .league-list-avatar {
-    position: relative;
+
+.topRank {
+    color: var(--ink);
+    font-weight: 800;
+}
+
+.avatar {
     display: grid;
+    width: 36px;
+    height: 36px;
     place-items: center;
-    width: 38px;
-    height: 38px;
-    border: 2px solid #201b18;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 0.8rem;
-    font-weight: 900;
-    overflow: hidden;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
 }
-.root .league-list-name {
+
+.name {
+    display: flex;
     min-width: 0;
+    align-items: center;
+    gap: 8px;
     overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.85rem;
-    font-weight: 800;
 }
-.root .league-list-xp {
-    color: #ff3e00;
-    font-size: 0.82rem;
+
+.youTag {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.xp {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.root .league-list-xp small {
-    color: #6c6660;
-    font-size: 0.58rem;
-    letter-spacing: 0.06em;
+
+.xp small {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
 }
-.root .league-you {
-    border: 2px solid #2f62e9;
+
+.me {
+    background: var(--tint);
+}
+
+.outside {
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
     border-radius: 14px;
-    box-shadow: 3px 4px 0 rgba(47, 98, 233, 0.25);
 }
-.root .league-modern-state {
+
+/* Locked state: one message, one progress line, one black action. */
+.locked {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    min-height: 360px;
-    gap: 0.75rem;
+    gap: 10px;
+    padding: 56px 16px 24px;
     text-align: center;
 }
-.root .league-state-mark {
-    display: grid;
-    place-items: center;
-    width: 72px;
-    height: 72px;
-    border: 3px solid #050505;
-    border-radius: 22px;
-    background: #ffca28;
-    box-shadow: 4px 4px 0 #050505;
-    font-size: 2rem;
-    font-weight: 950;
-}
-.root .league-state-mark small {
-    font-size: 0.8rem;
-}
-.root .league-modern-state h2 {
-    margin: 0.5rem 0 0;
-    font-size: 1.35rem;
-    font-weight: 950;
-}
-.root .league-modern-state p {
-    max-width: 270px;
+
+.lead {
     margin: 0;
-    color: #6c6660;
-    font-size: 0.85rem;
-    font-weight: 650;
-}
-.root .league-modern-state a,
-.root .league-modern-state button {
-    border: 2px solid #050505;
-    border-radius: 9px;
-    background: #ff3e00;
-    box-shadow: 3px 3px 0 #050505;
-    color: #fff;
-    padding: 0.7rem 1rem;
-    font: inherit;
-    font-size: 0.78rem;
-    font-weight: 900;
-    text-decoration: none;
-    cursor: pointer;
-}
-.root .league-modern-skeleton {
-    width: 100%;
-    border-radius: 14px;
-    background: linear-gradient(90deg, #f1e9e2 25%, #fff9f4 50%, #f1e9e2 75%);
-    background-size: 200% 100%;
-    animation: league-shimmer 1.2s infinite;
-}
-.root .league-modern-skeleton-hero {
-    height: 285px;
-}
-.root .league-modern-skeleton-list {
-    height: 59px;
-    margin-top: 0.8rem;
-}
-@keyframes league-shimmer {
-    to {
-        background-position: -200% 0;
-    }
-}
-.root .league-first-quiz {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: min(680px, calc(100svh - 180px));
-    padding: 0.75rem 0 2rem;
-    text-align: center;
-}
-.root .league-first-quiz-art {
-    position: relative;
-    width: min(78vw, 330px);
-    aspect-ratio: 1;
-    margin: 0 auto 0.25rem;
-}
-.root .league-first-quiz-illustration {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 12px 8px rgba(5, 5, 5, 0.12));
-}
-.root .league-first-quiz h1 {
-    max-width: 19rem;
-    margin: 0.15rem 0 0;
-    font-size: clamp(1.65rem, 7vw, 2.4rem);
-    line-height: 1.02;
-    font-weight: 950;
-    letter-spacing: -0.055em;
-}
-.root .league-first-quiz-copy {
-    max-width: 19rem;
-    margin: 0.7rem 0 0;
-    color: #6c6660;
-    font-size: 0.9rem;
-    font-weight: 650;
+    max-width: 320px;
+    color: var(--muted);
+    font-size: 16px;
     line-height: 1.5;
 }
-.root .league-first-quiz-cta {
+
+.progress {
+    width: 100%;
+    max-width: 280px;
+    height: 4px;
+    margin-top: 16px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.progress span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ink);
+}
+
+.count {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.button {
     display: inline-flex;
+    height: 48px;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 1.15rem;
-    border: 3px solid #050505;
-    border-radius: 11px;
-    background: #ff3e00;
-    box-shadow: 4px 4px 0 #050505;
-    color: #fff;
-    padding: 0.78rem 1.15rem;
-    font-size: 0.84rem;
-    font-weight: 950;
+    justify-content: center;
+    margin-top: 18px;
+    padding: 0 28px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
     text-decoration: none;
-    transition:
-        transform 140ms ease,
-        box-shadow 140ms ease;
+    transition: opacity 160ms;
 }
-.root .league-first-quiz-cta:hover,
-.root .league-first-quiz-cta:focus-visible {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0 #050505;
+
+.button:hover {
+    opacity: 0.85;
 }
-.root .league-first-quiz-progress {
-    margin-top: 0.8rem;
-    color: #aaa096;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+
+.button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }
-@media (max-width: 420px) {
-    .root .league-modern {
-        padding-inline: 0.7rem;
-    }
-    .root .podium {
-        gap: 0.3rem;
-        min-height: 250px;
-    }
-    .root .league-list li,
-    .root .league-you {
-        gap: 0.45rem;
-        padding-inline: 0.5rem;
-    }
-    .root .league-list-name {
-        font-size: 0.76rem;
-    }
-    .root .league-list-xp {
-        font-size: 0.7rem;
-    }
-}
-@media (max-height: 760px) {
-    .root .league-first-quiz-art {
-        width: min(58vw, 245px);
-    }
-    .root .league-first-quiz {
-        min-height: auto;
-    }
+
+@media (max-width: 380px) {
+    .row { grid-template-columns: 22px 32px 1fr auto; gap: 8px; padding: 10px 8px; }
+    .avatar { width: 32px; height: 32px; }
 }

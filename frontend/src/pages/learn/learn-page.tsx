@@ -3,11 +3,7 @@ import profileIcon from '@/assets/icons/nav/profile.svg';
 import quizIcon from '@/assets/icons/nav/quiz.svg';
 import trophyIcon from '@/assets/icons/nav/trophy.svg';
 import { Flame, Heart, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { HomeTab } from '@/components/learn/home-tab';
-import { LeagueTab } from '@/components/learn/league-tab';
-import { ProfileTab } from '@/components/learn/profile-tab';
-import { QuizTab } from '@/components/learn/quiz-tab';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { currentUser } from '@/lib/auth';
 import { greeting } from '@/lib/format';
@@ -15,6 +11,12 @@ import { type LearnState, loadState, nextHeartInSeconds, saveState } from '@/lib
 import '@/styles/app.css';
 import styles from './learn-page.module.css';
 import signOutSvg from '@/assets/icons/signout.svg';
+
+// Each tab is its own chunk, downloaded the first time it is opened.
+const HomeTab = lazy(() => import('@/components/learn/home-tab').then((m) => ({ default: m.HomeTab })));
+const QuizTab = lazy(() => import('@/components/learn/quiz-tab').then((m) => ({ default: m.QuizTab })));
+const LeagueTab = lazy(() => import('@/components/learn/league-tab').then((m) => ({ default: m.LeagueTab })));
+const ProfileTab = lazy(() => import('@/components/learn/profile-tab').then((m) => ({ default: m.ProfileTab })));
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 
@@ -108,10 +110,12 @@ export default function LearnPage() {
 
                     <main className="pt-5">
                         <div key={tab} className="animate-in fade-in slide-in-from-bottom-1 duration-300">
-                            {tab === 'home' && <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />}
-                            {tab === 'quiz' && <QuizTab state={state} />}
-                            {tab === 'league' && <LeagueTab state={state} displayName={displayName} />}
-                            {tab === 'profile' && <ProfileTab state={state} name={user.name} onChange={update} />}
+                            <Suspense fallback={<div className="min-h-[40vh]" aria-busy="true" />}>
+                                {tab === 'home' && <HomeTab state={state} name={user.name} checkHeartsBeforePlay={checkHeartsBeforePlay} />}
+                                {tab === 'quiz' && <QuizTab state={state} />}
+                                {tab === 'league' && <LeagueTab state={state} displayName={displayName} />}
+                                {tab === 'profile' && <ProfileTab state={state} name={user.name} onChange={update} />}
+                            </Suspense>
                         </div>
                     </main>
                 </div>

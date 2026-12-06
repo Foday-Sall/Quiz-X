@@ -53,7 +53,9 @@ function useTabSprings(target: Edges | null): Edges | null {
     const [edges, setEdges] = useState<Edges | null>(null);
     const state = useRef({ left: 0, right: 0, vl: 0, vr: 0, ready: false });
     const targetRef = useRef(target);
-    targetRef.current = target;
+    useEffect(() => {
+        targetRef.current = target;
+    }, [target]);
     const frame = useRef(0);
 
     useEffect(() => {

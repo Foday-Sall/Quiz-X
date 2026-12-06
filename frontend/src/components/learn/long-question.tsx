@@ -4,7 +4,7 @@
  */
 import { Camera, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { renderMathText, isLongCompactFormula } from '@/lib/math';
+import { renderMathText } from '@/lib/math';
 
 export type AnswerState = '' | 'correct' | 'wrong';
 
@@ -74,8 +74,8 @@ export function LongQuestion({
                                     {String.fromCharCode(65 + index)}
                                 </span>
                                 <span
-                                    className={`long-answer-text${isLongCompactFormula(option) ? ' compact-formula' : ''}`}
-                                    dangerouslySetInnerHTML={{ __html: renderMathText(option, { compact: true }) }}
+                                    className="long-answer-text"
+                                    dangerouslySetInnerHTML={{ __html: renderMathText(option) }}
                                 />
                             </button>
                         );
