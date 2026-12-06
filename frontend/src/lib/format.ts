@@ -26,4 +26,8 @@ export function avatarColor(seed: string): string {
     return palette[hash % palette.length];
 }
 
+export const optionLetter = (index: number) => String.fromCharCode(65 + index);
+
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export const initialOf = (name: string) => (name?.trim()?.[0] || '?').toUpperCase();

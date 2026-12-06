@@ -1,4 +1,5 @@
 /** Quiz sound effects (files in public/quiz/sounds). Muting is remembered per browser. */
+import { readStored, writeStored } from '@/lib/storage';
 
 const SOUNDS = {
     pop: '/quiz/sounds/pop.mp3',
@@ -33,8 +34,8 @@ export function preloadSounds() {
     EARLY.forEach(load);
 }
 
-export const isMuted = () => localStorage.getItem(MUTED_KEY) === '1';
-export const setMuted = (muted: boolean) => localStorage.setItem(MUTED_KEY, muted ? '1' : '0');
+export const isMuted = () => readStored(MUTED_KEY) === '1';
+export const setMuted = (muted: boolean) => writeStored(MUTED_KEY, muted ? '1' : '0');
 
 export function playSound(id: SoundId, volume = 0.3, playbackRate = 1) {
     if (isMuted()) return;

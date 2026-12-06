@@ -2,8 +2,7 @@ import type { Question } from '@/data/questions';
 import { pb } from '@/lib/pb';
 import { NetworkError, requestWithRetry } from '@/lib/network';
 import { paperOption, paperText } from '@/lib/paper-text-utils';
-
-/* Real past papers from the papers service. Each loaded paper is cached in localStorage so the quiz page can start it. */
+import { readJson } from '@/lib/storage';
 
 export interface PaperSummary {
     id: number;
@@ -24,6 +23,12 @@ interface ApiQuestion {
     explanation: string;
     passage?: { id: number; section: string; text: string };
     image?: string;
+}
+
+export interface YearRow {
+    year: number;
+    questions: number;
+    papers: PaperSummary[];
 }
 
 export interface CachedPaper {
@@ -67,12 +72,19 @@ export async function loadPaper(subject: string, paper: PaperSummary): Promise<C
     return cached;
 }
 
-/** The cached questions for a paper the player picked, or null if it has not been loaded on this device. */
-export function readPaperCache(paperId: string): CachedPaper | null {
-    try {
-        const raw = localStorage.getItem(cacheKey(paperId));
-        return raw ? (JSON.parse(raw) as CachedPaper) : null;
-    } catch {
-        return null;
+export const readPaperCache = (paperId: string) => readJson<CachedPaper>(cacheKey(paperId));
+
+export function groupByYear(papers: PaperSummary[]): YearRow[] {
+    const byYear = new Map<number, YearRow>();
+    for (const paper of papers) {
+        const row = byYear.get(paper.year) ?? { year: paper.year, questions: 0, papers: [] };
+        row.questions += paper.questions;
+        row.papers.push(paper);
+        byYear.set(paper.year, row);
     }
+    return [...byYear.values()].sort((a, b) => b.year - a.year);
+}
+
+export function paperLabel(paper: PaperSummary, index: number): string {
+    return paper.title ? paper.title.replace(/^WASSCE\s+\d{4}\s+/i, '') : `Paper ${index + 1}`;
 }
