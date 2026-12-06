@@ -1,6 +1,6 @@
 import type { Question } from '@/data/questions';
 import { pb } from '@/lib/pb';
-import { paperText } from '@/lib/paper-text-utils';
+import { paperOption, paperText } from '@/lib/paper-text-utils';
 
 /* Real past papers from the papers service. Each loaded paper is cached in localStorage so the quiz page can start it. */
 
@@ -52,7 +52,7 @@ export async function loadPaper(subject: string, paper: PaperSummary): Promise<C
     const rows = await api<ApiQuestion[]>(`/paper-questions?subject=${encodeURIComponent(subject)}&paper=${paper.id}`);
     const questions: Question[] = rows.map((row) => ({
         q: paperText(row.question),
-        options: row.options.map((option) => paperText(option)),
+        options: row.options.map((option) => paperOption(option)),
         answer: row.answer,
         explanation: paperText(row.explanation),
         questionNumber: row.number === null ? undefined : String(row.number),

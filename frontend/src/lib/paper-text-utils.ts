@@ -129,10 +129,18 @@ export function paperText(raw: string | null | undefined): string {
     // Entities last, so a decoded "<" is never read as a tag.
     s = decodeEntities(s);
 
+    // A stray full stop before the first word (".An inductor") is a typo.
+    s = s.replace(/^\s*\.(?!\.)\s*(?=\S)/, '');
+
     return s
         .split('\n')
         .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
         .filter((line, i, lines) => line !== '' || (i > 0 && lines[i - 1] !== ''))
         .join('\n')
         .trim();
+}
+
+/** An option's text without its own letter label ("A. Lavoisier" shows as "Lavoisier" under the letter A). */
+export function paperOption(raw: string | null | undefined): string {
+    return paperText(raw).replace(/^[A-Ea-e][.)]\s+/, '');
 }
