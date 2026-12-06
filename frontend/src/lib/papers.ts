@@ -31,6 +31,14 @@ export interface CachedPaper {
 
 const cacheKey = (paperId: string) => `qx-paper:${paperId}`;
 
+/** The papers store some text as HTML (`<p>`, `&ordm;`). Show plain text, so tags never appear on screen. */
+function plainText(value: string | null | undefined): string {
+    if (!value) return '';
+    const withBreaks = value.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n');
+    const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
+    return (doc.body.textContent ?? '').replace(/[ \t]+/g, ' ').trim();
+}
+
 async function api<T>(path: string): Promise<T> {
     const res = await fetch(`/api/papers${path}`, { headers: { Authorization: pb.authStore.token } });
     if (res.status === 401) {
@@ -49,13 +57,13 @@ export function fetchPapers(subject: string): Promise<PaperSummary[]> {
 export async function loadPaper(subject: string, paper: PaperSummary): Promise<CachedPaper> {
     const rows = await api<ApiQuestion[]>(`/paper-questions?subject=${encodeURIComponent(subject)}&paper=${paper.id}`);
     const questions: Question[] = rows.map((row) => ({
-        q: row.question,
-        options: row.options,
+        q: plainText(row.question),
+        options: row.options.map((option) => plainText(option)),
         answer: row.answer,
-        explanation: row.explanation,
+        explanation: plainText(row.explanation),
         questionNumber: row.number === null ? undefined : String(row.number),
-        instructionText: row.instruction || undefined,
-        passageText: row.passage?.text || undefined,
+        instructionText: plainText(row.instruction) || undefined,
+        passageText: plainText(row.passage?.text) || undefined,
     }));
     if (questions.length === 0) throw new Error('This paper has no questions');
     const cached: CachedPaper = { year: paper.year, title: paper.title, questions };
