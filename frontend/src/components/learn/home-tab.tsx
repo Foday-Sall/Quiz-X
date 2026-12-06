@@ -46,7 +46,7 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
                         />
                     </div>
                     <div className="min-w-0 flex-1">
-                        <span className="mb-1 inline-block rounded-full bg-[#e7f7ef] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#28765b]">
+                        <span className="mb-1 inline-block rounded-full bg-[#e7f7ef] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#28765b]">
                             Welcome
                         </span>
                         <h2 className="text-[18px] font-extrabold leading-tight text-[#24211f] md:text-[22px]">
@@ -72,7 +72,7 @@ export function HomeTab({ state, name, checkHeartsBeforePlay }: { state: LearnSt
                                             className="flex h-[64px] w-[64px] items-center justify-center rounded-2xl border border-[#eee6df] bg-white shadow-[0_4px_10px_rgba(50,35,25,0.08)]"
                                             style={{ color: subject.text }}
                                         >
-                                            <subject.icon className="h-12 w-12 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" aria-hidden="true" />
+                                            <subject.icon className="h-12 w-12 transition-transform duration-300 group-hover:-rotate-6" aria-hidden="true" />
                                         </div>
                                         <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#24211f]">{subject.name}</h3>
                                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#f1e9e2]">

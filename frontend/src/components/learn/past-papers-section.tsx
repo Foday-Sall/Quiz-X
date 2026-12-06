@@ -19,7 +19,7 @@ const PAPER_ICONS: Record<string, typeof Atom> = {
 export function PastPapersSection({ examSystem }: { examSystem: ExamSystem }) {
     const examLabel = EXAM_LABELS[examSystem];
     return (
-        <div className={`${styles.root} contents`}>
+        <div className="contents">
             <div id="past-papers" className={styles.quizPastPapers}>
                 <div className={styles.sectionHeading}>
                     <div>
@@ -38,10 +38,10 @@ export function PastPapersSection({ examSystem }: { examSystem: ExamSystem }) {
                                 className={styles.subjectCard}
                             >
                                 <span className={styles.subjectIcon} aria-hidden="true">
-                                    <Icon size={27} strokeWidth={1.85} />
+                                    <Icon size={36} />
                                 </span>
                                 <span className={styles.yearPill}>{subject.range}</span>
-                                <span className={styles.subjectName}>[{subject.label}]</span>
+                                <span className={styles.subjectName}>{subject.label}</span>
                                 <span className={styles.subjectCaption}>{subject.caption}</span>
                                 <span className={styles.subjectAction}>View papers</span>
                             </a>

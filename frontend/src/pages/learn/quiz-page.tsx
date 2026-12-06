@@ -7,7 +7,7 @@
  * and the first quiz of a new day shows the day-streak screen. Leaving mid-quiz keeps your
  * progress, which is restored next time you open the same quiz.
  */
-import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Star, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
@@ -686,7 +686,7 @@ export default function QuizPage() {
                 {engagement && (
                     <div className={`${styles.engagementToast} ${styles.engagementMaster}`} role="status" aria-live="polite">
                         <div className={styles.engagementBadge} aria-hidden="true">
-                            ★
+                            <Star size={18} fill="currentColor" />
                         </div>
                         <div className={styles.engagementCopy}>
                             <strong>{engagement.title}</strong>

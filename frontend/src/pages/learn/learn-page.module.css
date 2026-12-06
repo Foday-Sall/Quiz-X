@@ -8,16 +8,16 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    padding: 8px 12px;
+    gap: 4px;
+    padding: 6px 8px;
     border: 2px solid transparent;
     border-radius: 8px;
     background: transparent;
     color: #4a4a4a;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     cursor: pointer;
     transition: all 0.15s ease;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -139,10 +139,10 @@
 @keyframes dialog-scale-in {
     from {
         opacity: 0;
-        transform: scale(0.95) translateY(8px);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
-        transform: scale(1) translateY(0);
+        transform: translateY(0);
     }
 }

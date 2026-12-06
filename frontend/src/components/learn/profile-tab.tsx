@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Camera, CheckCircle2, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CheckCircle2, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ function StatCard({ icon, value, label, cls }: { icon: ReactNode; value: ReactNo
             {icon}
             <div className="text-left">
                 <div className="text-lg font-extrabold leading-none text-[#050505]">{value}</div>
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#4a4a4a]">{label}</div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#4a4a4a]">{label}</div>
             </div>
         </div>
     );
@@ -50,13 +50,6 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                             <div className="flex size-[130px] items-center justify-center overflow-hidden rounded-full border-[3px] border-[#050505] bg-[#fff8f3] text-white shadow-[4px_4px_0_#050505]">
                                 <img src="/images/profile.svg" alt="Default profile" className="h-full w-full object-cover" />
                             </div>
-                            <button
-                                className="absolute right-1 bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#050505] bg-[#ff3e00] text-white shadow-[2px_2px_0_#050505] transition-colors hover:bg-[#ff6d43]"
-                                aria-label="Upload profile picture"
-                                title="Not available in the demo"
-                            >
-                                <Camera className="size-4" />
-                            </button>
                         </div>
                         <div>
                             <p className="text-base font-extrabold text-[#050505]">{name}</p>
@@ -81,28 +74,28 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                                 value={state.hearts}
                                 label="Hearts"
                             />
-                            <div className="flex items-center gap-2 rounded-[12px] border border-[#f0d9ca] bg-gradient-to-br from-[#fff8f3] to-[#fff1e8] p-2.5 shadow-[0_4px_12px_rgba(232,111,63,0.08)]">
+                            <div className="flex items-center gap-2 rounded-[12px] border border-[#f0d9ca] bg-[#fff8f3] p-2.5 shadow-[0_4px_12px_rgba(232,111,63,0.08)]">
                                 <span
-                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffb46d] to-[#e86f3f] text-[#fffaf5] shadow-[0_5px_12px_rgba(232,111,63,0.22)]"
+                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-[#ffb46d] text-[#fffaf5] shadow-[0_5px_12px_rgba(232,111,63,0.22)]"
                                     aria-hidden="true"
                                 >
                                     <Flame className="size-5" fill="currentColor" />
                                 </span>
                                 <div className="text-left">
                                     <div className="text-lg font-extrabold leading-none text-[#50372d]">{state.streak}</div>
-                                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8b6f61]">Day streak</div>
+                                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#8b6f61]">Day streak</div>
                                 </div>
                             </div>
                         </div>
                         <div className="w-full">
                             <div className="overflow-hidden rounded-[16px] border-[3px] border-[#111827] bg-[#fffdf8] text-[#111827] shadow-[5px_5px_0_#050505]">
-                                <div className="border-b-2 border-[#eadfce] bg-gradient-to-r from-[#fff8ef] to-[#fff0df] p-3">
+                                <div className="border-b-2 border-[#eadfce] bg-[#fff8ef] p-3">
                                     <div className="flex items-center gap-2">
                                         <span className="grid size-8 place-items-center rounded-full bg-[#ff6a3d] text-white shadow-[0_4px_10px_rgba(255,106,61,0.25)]">
                                             <Sparkles className="size-4" />
                                         </span>
                                         <div className="text-left">
-                                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#9a6a4c]">AI usage</p>
+                                            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6a4c]">AI usage</p>
                                             <p className="text-sm font-extrabold text-[#111827]">Usage this period</p>
                                         </div>
                                     </div>
@@ -111,14 +104,14 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                                     <div className="rounded-xl border border-[#eadfce] bg-white p-3 shadow-[0_4px_12px_rgba(111,79,52,0.06)]">
                                         <div className="mb-2 flex items-center justify-between gap-3">
                                             <span className="text-xs font-extrabold text-[#111827]">Free plan · today</span>
-                                            <span className="rounded-full bg-[#fff1df] px-2 py-1 text-[10px] font-black text-[#c75a31]">
+                                            <span className="rounded-full bg-[#fff1df] px-2 py-1 text-xs font-black text-[#c75a31]">
                                                 20% used
                                             </span>
                                         </div>
                                         <div className="h-2 overflow-hidden rounded-full bg-[#eee5da]">
-                                            <div className="h-full w-[20%] rounded-full bg-gradient-to-r from-[#ffb46d] to-[#ff6a3d]" />
+                                            <div className="h-full w-[20%] rounded-full bg-[#ffb46d]" />
                                         </div>
-                                        <div className="mt-2 flex justify-end text-[10px] font-bold text-[#62584f]">80% remaining</div>
+                                        <div className="mt-2 flex justify-end text-xs font-bold text-[#62584f]">80% remaining</div>
                                     </div>
                                 </div>
                             </div>

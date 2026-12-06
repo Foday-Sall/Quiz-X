@@ -2,7 +2,7 @@ import houseIcon from '@/assets/icons/nav/house.svg';
 import profileIcon from '@/assets/icons/nav/profile.svg';
 import quizIcon from '@/assets/icons/nav/quiz.svg';
 import trophyIcon from '@/assets/icons/nav/trophy.svg';
-import { Flame, Heart, LogOut, Star } from 'lucide-react';
+import { Flame, Heart, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HomeTab } from '@/components/learn/home-tab';
 import { LeagueTab } from '@/components/learn/league-tab';
@@ -14,12 +14,13 @@ import { greeting } from '@/lib/format';
 import { type LearnState, loadState, nextHeartInSeconds, saveState } from '@/lib/progress';
 import '@/styles/app.css';
 import styles from './learn-page.module.css';
+import signOutSvg from '@/assets/icons/signout.svg';
 
 type Tab = 'home' | 'quiz' | 'league' | 'profile';
 
 const TABS: { id: Tab; label: string; src: string }[] = [
     { id: 'home', label: 'Home', src: houseIcon },
-    { id: 'quiz', label: 'Quiz', src: quizIcon },
+    { id: 'quiz', label: 'Study', src: quizIcon },
     { id: 'league', label: 'League', src: trophyIcon },
     { id: 'profile', label: 'Profile', src: profileIcon },
 ];
@@ -67,7 +68,7 @@ export default function LearnPage() {
 
     return (
         <div className={`${styles.root} contents`}>
-            <div className="min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
+            <div className="learn-app min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
                 <div className="mx-auto max-w-[1200px] px-5 pb-[calc(96px+1.25rem)] max-sm:px-[14px] md:pb-28">
                     <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#eee6df] bg-[#fffcf8]/95 px-2 py-2 backdrop-blur-sm md:py-3">
                         <div className="min-w-0">
@@ -100,7 +101,7 @@ export default function LearnPage() {
                                 aria-label="Sign out"
                                 className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#ff5a1f] bg-[#ff5a1f] text-white shadow-[0_5px_12px_rgba(255,90,31,0.2)] transition-all hover:border-[#ff7a4d] hover:bg-[#ff7a4d] sm:h-9 sm:w-9 md:h-10 md:w-10"
                             >
-                                <LogOut className="size-4 md:size-5" />
+                                <img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="size-5 md:size-6" />
                             </button>
                         </div>
                     </header>
@@ -135,7 +136,7 @@ export default function LearnPage() {
                                     alt=""
                                     aria-hidden="true"
                                     draggable={false}
-                                    className={`size-6 transition-all duration-200 ${tab === id ? 'scale-110' : 'opacity-50 grayscale'}`}
+                                    className={`size-6 transition-all duration-200 ${tab === id ? '' : 'opacity-50 grayscale'}`}
                                 />
                                 <span>{label}</span>
                             </button>
@@ -144,31 +145,26 @@ export default function LearnPage() {
                 </nav>
 
                 {showLogoutConfirm && (
-                    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-                        <div
-                            className={`${styles.dialogBackdrop} absolute inset-0 bg-black/40 backdrop-blur-sm`}
-                            onClick={() => setShowLogoutConfirm(false)}
-                        />
-                        <div className={`${styles.dialogCard} relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl`}>
-                            <div className="mb-4 flex justify-center">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-                                    <LogOut className="size-6 text-red-500" />
-                                </div>
-                            </div>
-                            <h2 className="mb-1 text-center text-lg font-bold text-gray-900">Sign Out?</h2>
-                            <p className="mb-6 text-center text-sm text-gray-500">Are you sure you want to sign out of your account?</p>
+                    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="signout-title">
+                        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowLogoutConfirm(false)} />
+                        <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+                            <img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="mx-auto mb-4 size-16" />
+                            <h2 id="signout-title" className="mb-1 text-lg font-bold text-gray-900">Sign out?</h2>
+                            <p className="mb-6 text-sm text-gray-500">Your progress stays saved on this device.</p>
                             <div className="flex gap-3">
                                 <button
+                                    type="button"
                                     onClick={() => setShowLogoutConfirm(false)}
-                                    className="flex-1 rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
+                                    className="flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
                                 >
                                     Cancel
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={() => location.assign('/logout')}
-                                    className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-600"
+                                    className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-600"
                                 >
-                                    Sign Out
+                                    Sign out
                                 </button>
                             </div>
                         </div>
@@ -184,7 +180,7 @@ export default function LearnPage() {
                         <div className={`${styles.dialogCard} relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl`}>
                             <div className="mb-3 flex justify-center">
                                 <div className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#050505] bg-[#fff0f0] shadow-[3px_3px_0_#050505]">
-                                    <span className="text-3xl">❤️</span>
+                                    <Heart className="size-8 text-[#ff3e00]" fill="currentColor" aria-hidden="true" />
                                 </div>
                             </div>
                             <h2 className="mb-1 text-xl font-extrabold text-[#050505]">You're out of hearts!</h2>
@@ -200,7 +196,7 @@ export default function LearnPage() {
                             <div className="flex flex-col gap-2">
                                 <button
                                     onClick={() => setShowHeartsModal(false)}
-                                    className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
+                                    className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
                                 >
                                     I'll wait
                                 </button>

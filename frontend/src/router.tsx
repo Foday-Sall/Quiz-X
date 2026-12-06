@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RequireAuth } from '@/components/require-auth';
+import { RouteError } from '@/components/route-error';
 
 // Each page is its own chunk, so a page's CSS only loads when that page is visited.
 const LandingPage = lazy(() => import('@/pages/landing-page'));
@@ -18,7 +19,7 @@ const QuizPage = lazy(() => import('@/pages/learn/quiz-page'));
 const page = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>;
 const authed = (element: ReactNode) => page(<RequireAuth>{element}</RequireAuth>);
 
-export const router = createBrowserRouter([
+const routes = [
     { path: '/', element: page(<LandingPage />) },
     { path: '/about', element: page(<AboutPage />) },
     { path: '/privacy', element: page(<PrivacyPage />) },
@@ -30,4 +31,6 @@ export const router = createBrowserRouter([
     { path: '/learn/:subject', element: authed(<SubjectPage />) },
     { path: '/learn/:subject/quiz', element: authed(<QuizPage />) },
     { path: '*', element: page(<NotFoundPage />) },
-]);
+];
+
+export const router = createBrowserRouter(routes.map((route) => ({ ...route, errorElement: <RouteError /> })));
