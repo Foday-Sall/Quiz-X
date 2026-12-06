@@ -6,7 +6,11 @@
 
 const SUPERSCRIPT: Record<string, string> = {
     '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
-    '+': '⁺', '-': '⁻', '−': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', n: 'ⁿ', i: 'ⁱ',
+    '+': '⁺', '-': '⁻', '−': '⁻', '=': '⁼', '(': '⁽', ')': '⁾',
+    a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ', h: 'ʰ', i: 'ⁱ', j: 'ʲ', k: 'ᵏ', l: 'ˡ', m: 'ᵐ',
+    n: 'ⁿ', o: 'ᵒ', p: 'ᵖ', r: 'ʳ', s: 'ˢ', t: 'ᵗ', u: 'ᵘ', v: 'ᵛ', w: 'ʷ', x: 'ˣ', y: 'ʸ', z: 'ᶻ',
+    A: 'ᴬ', B: 'ᴮ', D: 'ᴰ', E: 'ᴱ', G: 'ᴳ', H: 'ᴴ', I: 'ᴵ', J: 'ᴶ', K: 'ᴷ', L: 'ᴸ', M: 'ᴹ', N: 'ᴺ',
+    O: 'ᴼ', P: 'ᴾ', R: 'ᴿ', T: 'ᵀ', U: 'ᵁ', V: 'ⱽ', W: 'ᵂ',
 };
 
 const SUBSCRIPT: Record<string, string> = {
@@ -42,7 +46,7 @@ const KNOWN_TAGS = 'strong|em|b|i|u|span|div|p|table|tbody|tr|td|th|img|img';
 function convertScript(inner: string, map: Record<string, string>): string | null {
     let out = '';
     for (const ch of inner.replace(/\s+/g, '')) {
-        const mapped = map[ch] ?? map[ch.toLowerCase()];
+        const mapped = map[ch];
         if (mapped === undefined) return null;
         out += mapped;
     }
@@ -54,8 +58,8 @@ function superscript(inner: string): string {
     if (inner.trim() === 'o' || inner.trim() === 'O') return '°';
     const converted = convertScript(inner, SUPERSCRIPT);
     if (converted !== null) return converted;
-    // A word such as "rms" reads better plain than as a caret.
-    if (/^[a-zA-Z]{2,}$/.test(inner.trim())) return inner.trim();
+    // A word such as "rms", or a symbol such as "V1" or "S", reads better plain than as a caret.
+    if (/^[a-zA-Z]{2,}$/.test(inner.trim()) || /^[A-Z][A-Za-z0-9]*$/.test(inner.trim())) return inner.trim();
     return `^(${inner.trim()})`;
 }
 
@@ -83,28 +87,44 @@ export function paperText(raw: string | null | undefined): string {
     s = s.replace(/<sup\b[^>]*>([\s\S]*?)<\/sup\s*>/gi, (_, inner: string) => superscript(inner));
     // Malformed "<sup2</sup>" from the source: the tag's ">" is missing.
     s = s.replace(/<sup(\w+)<\/sup\s*>/gi, (_, inner: string) => superscript(inner));
+    s = s.replace(/<supV(\d+)sup>/gi, (_, digits: string) => superscript('V' + digits));
     s = s.replace(/<sub\b[^>]*>([\s\S]*?)<\/sub\s*>/gi, (_, inner: string) => subscript(inner));
 
     // Remaining layout tags, and any stray sub/sup tags the pairs above did not match.
     s = s.replace(new RegExp(`</?(?:${KNOWN_TAGS})\\b[^>]*>`, 'gi'), '').replace(/<\/?(?:sub|sup)\b[^>]*>/gi, '');
 
     // Formulas: collapse doubled backslashes, then convert LaTeX to symbols.
+    // Wrappers such as \text{...} come off first, so the fraction and root rules see plain text.
+    // Each rule runs twice so one level of nesting (a root inside a fraction) is handled.
     s = s.replace(/\\\\(?=[a-zA-Z])/g, '\\');
     s = s.replace(/\$([^$]*)\$/g, '$1');
-    // Square roots first, so a fraction around a root is left with plain brackets.
-    s = s.replace(/\\+sqrt\s*\{([^{}]*)\}/g, '√($1)').replace(/\\+sqrt/g, '√');
-    s = s.replace(/\\+frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+    for (let pass = 0; pass < 2; pass++) {
+        s = s.replace(/\\+(?:text|mathit|mathrm|overline|operatorname)\s*\{([^{}]*)\}/g, '$1');
+    }
     // Table markup from LaTeX arrays: keep the cell text, drop the layout commands.
     s = s.replace(/\\+(?:begin|end)\s*\{[^{}]*\}(?:\s*\{[^{}]*\})?/g, '').replace(/\\+hline/g, '');
     s = s.replace(/\\\\/g, '\n');
     s = s.replace(/\^o(?![a-z])/g, '°');
-    s = s.replace(/\\+(?:text|mathit|mathrm|overline|operatorname)\s*\{([^{}]*)\}/g, '$1');
+    for (let pass = 0; pass < 2; pass++) {
+        s = s.replace(/\\+sqrt\s*\{([^{}]*)\}/g, '√($1)');
+        s = s.replace(/\\+frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+    }
+    // Any root still written with braces, such as √{(2GM)/(R)}, gets brackets.
+    s = s.replace(/√\{([^{}]*)\}/g, '√($1)').replace(/\\+sqrt/g, '√');
     s = s.replace(/\\n/g, ' ');
+
     s = s.replace(new RegExp(`\\\\+(${SYMBOL_PATTERN})`, 'g'), (_, name: string) => SYMBOLS[name] ?? name);
+    // A stray backslash before a plain word (\an) is a typo: show the word.
+    s = s.replace(/\\([a-zA-Z]+)/g, '$1');
     s = s.replace(/\^\{([^{}]*)\}/g, (_, inner: string) => superscript(inner));
     s = s.replace(/\^(-?)\{([^{}]*)\}/g, (_, sign: string, inner: string) => superscript(sign + inner));
     s = s.replace(/\^(-?[0-9]+)/g, (_, inner: string) => superscript(inner));
+    // Ion charges such as Na^+ and F^-.
+    s = s.replace(/([A-Za-z)])\^([+-])(?![0-9])/g, (_, base: string, sign: string) => base + superscript(sign));
     s = s.replace(/_\{([^{}]*)\}/g, (_, inner: string) => subscript(inner));
+    s = s.replace(/([A-Za-z°)])\{(-?[0-9]+)\}/g, (_, base: string, inner: string) => base + superscript(inner));
+    // Braces left around Unicode superscripts or subscripts, such as kg{⁻³}, are dropped.
+    s = s.replace(/\{([\u00B2\u00B3\u00B9\u2070-\u209F\u1D2C-\u1D7F\u02B0-\u02FF\u2C7D]+)\}/g, '$1');
 
     // Entities last, so a decoded "<" is never read as a tag.
     s = decodeEntities(s);
