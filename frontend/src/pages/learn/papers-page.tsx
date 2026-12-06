@@ -232,7 +232,9 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                                             {rounds.length > 1 && (
                                                 <span className="text-sm text-[#5f6368]">{round.end - round.start + 1} questions</span>
                                             )}
-                                            {opening === key && <span className={`${styles.spinner} absolute top-4 right-4`} aria-label="Opening" />}
+                                            {opening === key && (
+                                                <span className={`${styles.spinner} absolute top-4 right-4`} aria-label="Opening" />
+                                            )}
                                         </button>
                                     );
                                 })}
@@ -324,32 +326,53 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     );
 }
 
-/** How many questions a round holds. Remembered on this device. */
+/** How many questions a round holds: a slider from 5 to 50, or the whole paper. Remembered on this device. */
 function CountPicker({ value, onChange }: { value: QuestionCount; onChange: (value: QuestionCount) => void }) {
+    const whole = value === 'all';
     return (
         <div>
-            <p className="mb-2 px-1 text-sm text-[#5f6368]">Questions per round</p>
-            <div className={styles.segmented} role="radiogroup" aria-label="Questions per round">
-                {COUNTS.map((option) => (
-                    <button
-                        key={option}
-                        type="button"
-                        role="radio"
-                        aria-checked={value === option}
-                        onClick={() => onChange(option)}
-                        className={`${styles.segment} ${value === option ? styles.segmentOn : ''}`}
-                    >
-                        {value === option && <Check className="size-4" aria-hidden="true" />}
-                        {option === 'all' ? 'All' : option}
-                    </button>
-                ))}
+            <div className="mb-1 flex items-baseline justify-between px-1">
+                <label htmlFor="round-size" className="text-sm text-[#5f6368]">
+                    Questions per round
+                </label>
+                <span className="text-base font-medium tabular-nums text-[#202124]">{whole ? 'Whole paper' : `${value} questions`}</span>
+            </div>
+            <div className="flex items-center gap-3">
+                <input
+                    id="round-size"
+                    type="range"
+                    min={SLIDER_MIN}
+                    max={SLIDER_MAX}
+                    step={SLIDER_STEP}
+                    value={whole ? SLIDER_MAX : value}
+                    disabled={whole}
+                    onChange={(e) => onChange(Number(e.target.value))}
+                    className={styles.slider}
+                    aria-valuetext={whole ? 'Whole paper' : `${value} questions`}
+                />
+                <button
+                    type="button"
+                    aria-pressed={whole}
+                    onClick={() => onChange(whole ? SLIDER_DEFAULT : 'all')}
+                    className={`${styles.chip} ${whole ? styles.chipOn : ''} shrink-0`}
+                >
+                    {whole && <Check className="size-4" aria-hidden="true" />}
+                    All
+                </button>
+            </div>
+            <div className="mt-1 flex justify-between px-1 text-xs text-[#80868b]" aria-hidden="true">
+                <span>{SLIDER_MIN}</span>
+                <span>{SLIDER_MAX}</span>
             </div>
         </div>
     );
 }
 
-type QuestionCount = 10 | 20 | 30 | 'all';
-const COUNTS: QuestionCount[] = [10, 20, 30, 'all'];
+type QuestionCount = number | 'all';
+const SLIDER_MIN = 5;
+const SLIDER_MAX = 50;
+const SLIDER_STEP = 5;
+const SLIDER_DEFAULT = 10;
 const COUNT_KEY = 'qx-paper-count';
 
 type Round = { start: number; end: number };
@@ -367,9 +390,10 @@ function readCount(): QuestionCount {
         const saved = localStorage.getItem(COUNT_KEY);
         if (saved === 'all') return 'all';
         const n = Number(saved);
-        return n === 10 || n === 20 || n === 30 ? n : 10;
+        const onStep = Number.isInteger(n) && n >= SLIDER_MIN && n <= SLIDER_MAX && n % SLIDER_STEP === 0;
+        return onStep ? n : SLIDER_DEFAULT;
     } catch {
-        return 10;
+        return SLIDER_DEFAULT;
     }
 }
 
