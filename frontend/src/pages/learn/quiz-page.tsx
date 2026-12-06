@@ -11,7 +11,7 @@ import { ArrowLeft, BookOpen, Heart, Share2, SkipForward, Star, Trophy, Volume2,
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Confetti } from '@/components/learn/confetti';
-import { LongQuestion } from '@/components/learn/long-question';
+import { QuestionDiagram } from '@/components/learn/question-diagram';
 import { PassageReader } from '@/components/learn/passage-reader';
 import { StreakScreen } from '@/components/learn/streak-screen';
 import { type Question, questionsFor } from '@/data/questions';
@@ -328,8 +328,8 @@ export default function QuizPage() {
     const progPercent = pageEnd > pageStart ? Math.round(((index - pageStart + 1) / (pageEnd - pageStart)) * 100) : 0;
 
     const display = getDisplayQuestion(q ?? null);
-    const isLongLayout = Boolean(q?.imageUrl);
-    const showScrollHint = Boolean(q) && hasLongQuestionContent(display.text, q?.options ?? [], isLongLayout) && scrollDismissedFor !== index;
+    const hasDiagram = Boolean(q?.imageUrl);
+    const showScrollHint = Boolean(q) && hasLongQuestionContent(display.text, q?.options ?? [], hasDiagram) && scrollDismissedFor !== index;
 
     const onScreenScroll = () => {
         if ((screenRef.current?.scrollTop ?? 0) > 18 && scrollDismissedFor !== index) setScrollDismissedFor(index);
@@ -453,18 +453,6 @@ export default function QuizPage() {
                                         <span className="scroll-hint-arrow" aria-hidden="true">↓</span>
                                     </div>
                                 )}
-                                {isLongLayout ? (
-                                    <LongQuestion
-                                        key={index}
-                                        questionNumber={q.questionNumber}
-                                        text={display.text}
-                                        imageUrl={q.imageUrl}
-                                        options={q.options}
-                                        getAnswerState={answerState as (idx: number) => '' | 'correct' | 'wrong'}
-                                        isAnswerDisabled={(idx) => answered || hidden.has(idx)}
-                                        onSelect={select}
-                                    />
-                                ) : (
                                     <div className={`${styles.questionContentLayout} question-content-layout${display.passage ? ' cloze-question-layout' : ''}`}>
                                         {display.passage && (
                                             <div className="cloze-desktop-passage" aria-label="Reading passage">
@@ -485,6 +473,7 @@ export default function QuizPage() {
                                                     className={styles.questionText}
                                                     dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
                                                 />
+                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                             </div>
                                             <div
                                                 key={`${questions[0]?.q}-${index}`}
@@ -512,7 +501,6 @@ export default function QuizPage() {
                                             </div>
                                         </div>
                                     </div>
-                                )}
                             </div>
                         </>
                     )}
