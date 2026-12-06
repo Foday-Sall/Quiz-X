@@ -22,6 +22,7 @@ interface ApiQuestion {
     answer: number;
     explanation: string;
     passage?: { id: number; section: string; text: string };
+    image?: string;
 }
 
 export interface CachedPaper {
@@ -57,6 +58,7 @@ export async function loadPaper(subject: string, paper: PaperSummary): Promise<C
         questionNumber: row.number === null ? undefined : String(row.number),
         instructionText: paperText(row.instruction) || undefined,
         passageText: paperText(row.passage?.text) || undefined,
+        imageUrl: row.image || undefined,
     }));
     if (questions.length === 0) throw new Error('This paper has no questions');
     const cached: CachedPaper = { year: paper.year, title: paper.title, questions };

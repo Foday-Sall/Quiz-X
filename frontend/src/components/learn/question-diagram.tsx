@@ -1,4 +1,4 @@
-import { Camera, X } from 'lucide-react';
+import { Image as ImageIcon, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import styles from './question-diagram.module.css';
 
@@ -17,15 +17,14 @@ export function QuestionDiagram({ imageUrl, questionNumber }: { imageUrl: string
         <>
             <button
                 type="button"
-                className={styles.thumb}
+                className={styles.icon}
                 onClick={() => setOpen(true)}
                 aria-label="View question diagram"
+                title="View diagram"
                 aria-haspopup="dialog"
             >
-                <img src={imageUrl} alt="Question diagram" loading="lazy" decoding="async" />
-                <span className={styles.thumbLabel}>
-                    <Camera size={16} aria-hidden="true" /> Tap to enlarge
-                </span>
+                <ImageIcon size={18} aria-hidden="true" />
+                <span>Diagram</span>
             </button>
 
             {open && (

@@ -479,12 +479,12 @@ export default function QuizPage() {
                                         )}
                                         <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
                                             <div className={`${styles.gameQBox} game-q-box`}>
+                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                                 {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
                                                 <div
                                                     className={styles.questionText}
                                                     dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }}
                                                 />
-                                                {q.imageUrl && <QuestionDiagram imageUrl={q.imageUrl} questionNumber={q.questionNumber} />}
                                             </div>
                                             <div
                                                 key={`${questions[0]?.q}-${index}`}
