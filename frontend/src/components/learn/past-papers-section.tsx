@@ -34,7 +34,7 @@ export function PastPapersSection({ examSystem }: { examSystem: ExamSystem }) {
                         return (
                             <a
                                 key={subject.slug}
-                                href={`/learn/${subject.slug}/quiz?mode=past-paper&from=quiz`}
+                                href={`/learn/papers/${subject.slug}?exam=${examSystem}`}
                                 className={styles.subjectCard}
                             >
                                 <span className={styles.subjectIcon} aria-hidden="true">
