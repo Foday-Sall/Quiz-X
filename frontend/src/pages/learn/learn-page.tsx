@@ -11,6 +11,7 @@ import { type LearnState, loadState, nextHeartInSeconds, pullState, saveState } 
 import '@/styles/app.css';
 import styles from './learn-page.module.css';
 import signOutSvg from '@/assets/icons/signout.svg';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 // Each tab is its own chunk. The loaders are kept so tabs can be fetched ahead of time (see prefetchTab).
 const loaders = {
@@ -200,30 +201,15 @@ export default function LearnPage() {
                 </nav>
 
                 {showLogoutConfirm && (
-                    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="signout-title">
-                        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowLogoutConfirm(false)} />
-                        <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-                            <img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="mx-auto mb-4 size-16" />
-                            <h2 id="signout-title" className="mb-1 text-lg font-bold text-gray-900">Sign out?</h2>
-                            <p className="mb-6 text-sm text-gray-500">Your progress stays saved on this device.</p>
-                            <div className="flex gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowLogoutConfirm(false)}
-                                    className="flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => location.assign('/logout')}
-                                    className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-600"
-                                >
-                                    Sign out
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    <ConfirmDialog
+                        title="Sign out?"
+                        body="Your progress stays saved on this device."
+                        confirmLabel="Sign out"
+                        danger
+                        icon={<img src={signOutSvg} alt="" aria-hidden="true" draggable={false} className="size-16" />}
+                        onCancel={() => setShowLogoutConfirm(false)}
+                        onConfirm={() => location.assign('/logout')}
+                    />
                 )}
 
                 {showHeartsModal && (
