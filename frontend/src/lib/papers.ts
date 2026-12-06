@@ -1,5 +1,6 @@
 import type { Question } from '@/data/questions';
 import { pb } from '@/lib/pb';
+import { NetworkError, requestWithRetry } from '@/lib/network';
 import { paperOption, paperText } from '@/lib/paper-text-utils';
 
 /* Real past papers from the papers service. Each loaded paper is cached in localStorage so the quiz page can start it. */
@@ -34,13 +35,13 @@ export interface CachedPaper {
 const cacheKey = (paperId: string) => `qx-paper:${paperId}`;
 
 async function api<T>(path: string): Promise<T> {
-    const res = await fetch(`/api/papers${path}`, { headers: { Authorization: pb.authStore.token } });
-    if (res.status === 401) {
-        location.assign('/login');
-        throw new Error('login required');
+    try {
+        const res = await requestWithRetry(`/api/papers${path}`, { headers: { Authorization: pb.authStore.token } });
+        return (await res.json()) as T;
+    } catch (error) {
+        if (error instanceof NetworkError && error.kind === 'auth') location.assign('/login');
+        throw error;
     }
-    if (!res.ok) throw new Error(`Papers ${res.status}`);
-    return res.json() as Promise<T>;
 }
 
 export function fetchPapers(subject: string): Promise<PaperSummary[]> {
