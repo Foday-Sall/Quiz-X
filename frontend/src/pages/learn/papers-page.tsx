@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, ChevronRight, FileText, Lock } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileText, GraduationCap, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PAPER_SUBJECTS } from '@/data/subjects';
@@ -9,6 +9,12 @@ import '@/styles/app.css';
 /* Past paper chooser: pick a subject and paper, then play it in the original quiz. */
 
 const ALIASES: Record<string, string> = { agriculture: 'agricultural', accounting: 'financialaccounting' };
+
+const PAGE = "min-h-screen bg-[#f8f9fb] font-['Google_Sans','Roboto',system-ui,sans-serif] text-[#202124]";
+const CARD = 'rounded-2xl border border-[#dadce0] bg-white shadow-[0_1px_2px_rgba(60,64,67,0.08)]';
+const HOVER_CARD = 'transition hover:shadow-[0_2px_8px_rgba(60,64,67,0.16)] active:scale-[0.99] disabled:opacity-60';
+const ICON_BUBBLE = 'grid size-11 shrink-0 place-items-center rounded-full bg-[#e8f0fe] text-[#1a73e8]';
+const CHIP = 'inline-flex items-center rounded-full bg-[#e8f0fe] px-2.5 py-0.5 text-xs font-medium text-[#1967d2]';
 
 function subjectLabel(exam: 'wassce' | 'gabece', slug: string): string {
     return PAPER_SUBJECTS[exam].find((s) => s.slug === slug)?.label ?? slug;
@@ -26,27 +32,29 @@ export default function PapersPage() {
     const [mode, setMode] = useState<'objective' | 'theory' | null>(null);
 
     return (
-        <div className="learn-app min-h-screen bg-[#fffcf8] font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
-            <div className="mx-auto w-full max-w-[720px] px-4 pb-28 pt-4 text-[#24211f]">
-                <header className="mb-5 flex items-center gap-3">
+        <div className={PAGE}>
+            <header className="sticky top-0 z-10 border-b border-[#dadce0] bg-white/95 backdrop-blur">
+                <div className="mx-auto flex w-full max-w-[720px] items-center gap-3 px-4 py-3">
                     <Link
                         to="/learn?tab=quiz"
                         aria-label="Back to Study"
-                        className="flex size-10 items-center justify-center rounded-full border border-[#eee6df] bg-white transition hover:bg-[#fff6f0]"
+                        className="grid size-10 shrink-0 place-items-center rounded-full text-[#5f6368] transition hover:bg-[#f1f3f4]"
                     >
                         <ArrowLeft className="size-5" />
                     </Link>
                     <div className="min-w-0">
-                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#8b7d72]">{exam.toUpperCase()} past papers</p>
-                        <h1 className="truncate text-[22px] font-extrabold leading-tight">{label}</h1>
+                        <p className="text-xs font-medium uppercase tracking-wide text-[#5f6368]">{exam.toUpperCase()} past papers</p>
+                        <h1 className="truncate text-xl font-normal text-[#202124]">{label}</h1>
                     </div>
-                </header>
+                </div>
+            </header>
 
+            <main className="mx-auto w-full max-w-[720px] px-4 pb-28 pt-5">
                 {exam === 'gabece' && <ComingSoon title="GABECE papers are coming soon" onBack={() => history.back()} />}
                 {exam === 'wassce' && mode === null && <PaperTypePicker onPick={(m) => setMode(m)} />}
                 {exam === 'wassce' && mode === 'theory' && <ComingSoon onBack={() => setMode(null)} />}
                 {exam === 'wassce' && mode === 'objective' && <PaperList slug={slug} onBack={() => setMode(null)} />}
-            </div>
+            </main>
         </div>
     );
 }
@@ -54,30 +62,30 @@ export default function PapersPage() {
 function PaperTypePicker({ onPick }: { onPick: (m: 'objective' | 'theory') => void }) {
     return (
         <section className="grid gap-3">
-            <p className="text-sm text-[#6b5f55]">Choose a paper type.</p>
+            <p className="px-1 text-sm text-[#5f6368]">Choose a paper type</p>
             <button
                 type="button"
                 onClick={() => onPick('objective')}
-                className="group flex items-center gap-4 rounded-2xl border border-[#eadfd6] bg-white p-5 text-left shadow-[0_6px_18px_rgba(50,35,25,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(50,35,25,0.1)]"
+                className={`${CARD} ${HOVER_CARD} flex items-center gap-4 p-5 text-left`}
             >
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ff3e00]/10 text-[#ff3e00]">
-                    <CheckCircle2 className="size-6" />
+                <span className={ICON_BUBBLE}>
+                    <GraduationCap className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-base font-extrabold">Objective</span>
-                    <span className="block text-sm text-[#6b5f55]">Multiple choice questions, by year</span>
+                    <span className="block text-base font-medium text-[#202124]">Objective</span>
+                    <span className="block text-sm text-[#5f6368]">Multiple choice questions, by year</span>
                 </span>
-                <ChevronRight className="size-5 text-[#8b7d72] transition group-hover:translate-x-0.5" />
+                <ChevronRight className="size-5 text-[#5f6368]" />
             </button>
-            <div className="flex items-center gap-4 rounded-2xl border border-dashed border-[#e2d7cc] bg-[#fffaf5] p-5 opacity-80">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#f1ebe5] text-[#8b7d72]">
-                    <FileText className="size-6" />
+            <div className={`${CARD} flex items-center gap-4 p-5 opacity-70`}>
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f1f3f4] text-[#5f6368]">
+                    <FileText className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-base font-extrabold">Theory</span>
-                    <span className="block text-sm text-[#6b5f55]">Coming soon</span>
+                    <span className="block text-base font-medium text-[#202124]">Theory</span>
+                    <span className="block text-sm text-[#5f6368]">Coming soon</span>
                 </span>
-                <Lock className="size-5 text-[#b7aca2]" />
+                <Lock className="size-5 text-[#9aa0a6]" />
             </div>
         </section>
     );
@@ -85,10 +93,14 @@ function PaperTypePicker({ onPick }: { onPick: (m: 'objective' | 'theory') => vo
 
 function ComingSoon({ title = 'Theory papers are coming soon', onBack }: { title?: string; onBack: () => void }) {
     return (
-        <section className="rounded-2xl border border-[#eadfd6] bg-white p-6 text-center">
-            <p className="text-base font-extrabold">{title}</p>
-            <p className="mt-1 text-sm text-[#6b5f55]">Practise the WASSCE objective papers for now.</p>
-            <button type="button" onClick={onBack} className="mt-4 rounded-full bg-[#24211f] px-5 py-2.5 text-sm font-bold text-white">
+        <section className={`${CARD} p-8 text-center`}>
+            <p className="text-base font-medium text-[#202124]">{title}</p>
+            <p className="mt-1 text-sm text-[#5f6368]">Practise the WASSCE objective papers for now.</p>
+            <button
+                type="button"
+                onClick={onBack}
+                className="mt-5 rounded-full bg-[#1a73e8] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1765cc]"
+            >
                 Back
             </button>
         </section>
@@ -133,11 +145,11 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
     if (chosen) {
         return (
             <section>
-                <div className="mb-3 flex items-center justify-between">
-                    <button type="button" onClick={() => setYear(null)} className="text-sm font-bold text-[#ff3e00]">
+                <div className="mb-4 flex items-center justify-between">
+                    <button type="button" onClick={() => setYear(null)} className="text-sm font-medium text-[#1a73e8] hover:underline">
                         ← All years
                     </button>
-                    <p className="text-sm font-bold text-[#6b5f55]">{chosen.year} · pick a paper</p>
+                    <p className="text-sm font-medium text-[#5f6368]">{chosen.year}</p>
                 </div>
                 <div className="grid gap-3">
                     {chosen.papers.map((paper, index) => (
@@ -146,29 +158,31 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                             type="button"
                             disabled={opening !== null}
                             onClick={() => open(paper)}
-                            className="flex items-center gap-4 rounded-2xl border border-[#eadfd6] bg-white p-4 text-left shadow-[0_4px_12px_rgba(50,35,25,0.05)] transition hover:-translate-y-0.5 hover:border-[#ff3e00]/40 disabled:opacity-60"
+                            className={`${CARD} ${HOVER_CARD} flex items-center gap-4 p-4 text-left`}
                         >
-                            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#fff1ea] text-sm font-extrabold text-[#ff3e00]">
-                                {index + 1}
+                            <span className={ICON_BUBBLE}>
+                                <span className="text-sm font-medium">{index + 1}</span>
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-extrabold">{paperLabel(paper, chosen.papers.length)}</span>
-                                <span className="block text-xs font-semibold text-[#8b7d72]">{paper.questions} questions</span>
+                                <span className="block truncate text-sm font-medium text-[#202124]">{paperLabel(paper, chosen.papers.length)}</span>
+                                <span className="mt-1 inline-block">
+                                    <span className={CHIP}>{paper.questions} questions</span>
+                                </span>
                             </span>
-                            <ChevronRight className="size-5 text-[#8b7d72]" />
+                            <ChevronRight className="size-5 text-[#5f6368]" />
                         </button>
                     ))}
                 </div>
-                {opening !== null && <p className="mt-3 text-center text-sm text-[#6b5f55]">Loading paper…</p>}
+                {opening !== null && <p className="mt-4 text-center text-sm text-[#5f6368]">Loading paper…</p>}
             </section>
         );
     }
 
     return (
         <section>
-            <div className="mb-3 flex items-center justify-between">
-                <p className="text-base font-extrabold text-[#24211f]">Pick a year</p>
-                <button type="button" onClick={onBack} className="text-sm font-bold text-[#ff3e00]">
+            <div className="mb-4 flex items-center justify-between">
+                <p className="text-base font-medium text-[#202124]">Pick a year</p>
+                <button type="button" onClick={onBack} className="text-sm font-medium text-[#1a73e8] hover:underline">
                     Change type
                 </button>
             </div>
@@ -179,19 +193,17 @@ function PaperList({ slug, onBack }: { slug: string; onBack: () => void }) {
                         type="button"
                         disabled={opening !== null}
                         onClick={() => (row.papers.length === 1 ? open(row.papers[0]) : setYear(row.year))}
-                        className="flex items-center justify-between gap-2 rounded-2xl bg-[#4d80ff] p-4 text-left text-white shadow-[0_4px_0_#2f5fd6] transition active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+                        className={`${CARD} ${HOVER_CARD} flex flex-col items-start gap-2 p-4 text-left`}
                     >
-                        <span className="min-w-0">
-                            <span className="block text-2xl font-extrabold tabular-nums">{row.year}</span>
-                            <span className="mt-1 block text-sm font-bold text-white/90">
-                                {row.questions} questions{row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
-                            </span>
+                        <span className="text-2xl font-normal tabular-nums text-[#202124]">{row.year}</span>
+                        <span className={CHIP}>
+                            {row.questions} questions
+                            {row.papers.length > 1 ? ` · ${row.papers.length} papers` : ''}
                         </span>
-                        <ChevronRight className="size-6 shrink-0 text-white" aria-hidden="true" />
                     </button>
                 ))}
             </div>
-            {opening !== null && <p className="mt-3 text-center text-sm text-[#6b5f55]">Loading paper…</p>}
+            {opening !== null && <p className="mt-4 text-center text-sm text-[#5f6368]">Loading paper…</p>}
         </section>
     );
 }
@@ -217,9 +229,9 @@ function paperLabel(paper: PaperSummary, total: number): string {
 
 function Loading() {
     return (
-        <div className="grid gap-3" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-                <div key={i} className="h-16 animate-pulse rounded-2xl bg-[#f3ece6]" />
+        <div className="grid grid-cols-2 gap-3" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#e8eaed]" />
             ))}
         </div>
     );
@@ -227,9 +239,13 @@ function Loading() {
 
 function Notice({ text, onBack }: { text: string; onBack: () => void }) {
     return (
-        <section className="rounded-2xl border border-[#eadfd6] bg-white p-6 text-center">
-            <p className="text-sm font-semibold text-[#6b5f55]">{text}</p>
-            <button type="button" onClick={onBack} className="mt-4 rounded-full bg-[#24211f] px-5 py-2.5 text-sm font-bold text-white">
+        <section className={`${CARD} p-8 text-center`}>
+            <p className="text-sm text-[#5f6368]">{text}</p>
+            <button
+                type="button"
+                onClick={onBack}
+                className="mt-5 rounded-full bg-[#1a73e8] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1765cc]"
+            >
                 Back
             </button>
         </section>
