@@ -286,7 +286,10 @@ export default function QuizPage() {
             setOutOfHearts(true);
             return;
         }
-        setQuestions(questionsFor(subject, QUESTION_COUNT));
+        // Check the questions before spending a heart, as startFresh does.
+        const next = questionsFor(subject, QUESTION_COUNT);
+        if (!next.length) return;
+        setQuestions(next);
         setHearts(spendHeart());
         setIndex(0);
         setSelected([]);
@@ -710,8 +713,9 @@ export default function QuizPage() {
                 {empty && (
                     <div className={styles.outOfHeartsScreen}>
                         <div className={styles.oohCard}>
+                            <BookOpen className="size-10 text-[#4d80ff]" />
                             <h2>No questions yet</h2>
-                            <p>This subject has no questions to play yet.</p>
+                            <p className={styles.oohSub}>Questions for this subject are coming soon.</p>
                             <button className={styles.oohBack} onClick={goBack}>
                                 <ArrowLeft className="size-4" /> {backLabel}
                             </button>
