@@ -10,6 +10,8 @@ const USER_KEY = 'qx-auth-user';
 export interface SessionUser {
     name: string;
     email: string;
+    /** Signed link to the profile photo, or null when none is set. */
+    avatarUrl?: string | null;
 }
 
 /** An HTTP error the server explained, e.g. a validation message. */
@@ -54,16 +56,18 @@ function requestHeaders(hasBody: boolean): Record<string, string> {
 }
 
 interface ApiOptions {
-    method?: 'GET' | 'POST' | 'PUT';
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    /** A JSON value, or a FormData upload (sent as multipart, so the browser sets the Content-Type). */
     body?: unknown;
 }
 
 /** Calls the API with timeouts and retries. Throws NetworkError for connection and server problems. */
 export async function api<T>(path: string, { method = 'GET', body }: ApiOptions = {}): Promise<T> {
+    const isUpload = body instanceof FormData;
     const res = await requestWithRetry(`/api${path}`, {
         method,
-        headers: requestHeaders(body !== undefined),
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: requestHeaders(body !== undefined && !isUpload),
+        body: body === undefined ? undefined : isUpload ? body : JSON.stringify(body),
         retries: method === 'GET' ? 2 : 0,
     }).catch((error: unknown) => {
         if (error instanceof NetworkError && error.kind === 'auth') clearSession();

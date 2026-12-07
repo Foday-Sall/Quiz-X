@@ -1,9 +1,12 @@
-import { ArrowUpRight, BookOpen, CheckCircle2, Flame, Heart, MessageCircle, Save, Sparkles, Star, X } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { ArrowUpRight, BookOpen, Camera, CheckCircle2, Flame, Heart, MessageCircle, Save, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { type ChangeEvent, type ReactNode, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { ApiError, sessionUser } from '@/lib/api';
+import { userMessage } from '@/lib/network';
+import { photoProblem, removePhoto, uploadPhoto } from '@/lib/profile';
 import { PickerSheet } from '@/components/picker-sheet';
 import { EXAM_LABELS, type ExamSystem } from '@/data/subjects';
 import { type LearnState } from '@/lib/progress';
@@ -34,6 +37,49 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
     const toast = useToast();
     const [examOpen, setExamOpen] = useState(false);
     const [statusMsg, setStatusMsg] = useState('');
+    const [avatarUrl, setAvatarUrl] = useState<string | null>(sessionUser()?.avatarUrl ?? null);
+    const [photoBusy, setPhotoBusy] = useState(false);
+    const photoInput = useRef<HTMLInputElement>(null);
+
+    const reportPhotoError = (error: unknown) => {
+        toast.show(error instanceof ApiError ? error.message : userMessage(error));
+    };
+
+    const onPhotoChosen = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = ''; // so choosing the same file again still fires onChange
+        if (!file) return;
+
+        const problem = photoProblem(file);
+        if (problem) {
+            toast.show(problem);
+            return;
+        }
+
+        setPhotoBusy(true);
+        try {
+            const user = await uploadPhoto(file);
+            setAvatarUrl(user.avatarUrl ?? null);
+            toast.show('Profile photo updated');
+        } catch (error) {
+            reportPhotoError(error);
+        } finally {
+            setPhotoBusy(false);
+        }
+    };
+
+    const onPhotoRemoved = async () => {
+        setPhotoBusy(true);
+        try {
+            const user = await removePhoto();
+            setAvatarUrl(user.avatarUrl ?? null);
+            toast.show('Profile photo removed');
+        } catch (error) {
+            reportPhotoError(error);
+        } finally {
+            setPhotoBusy(false);
+        }
+    };
     const save = () => {
         if (editUsername && !/^[a-z0-9_]{3,20}$/.test(editUsername)) {
             setSaveStatus('error');
@@ -53,8 +99,37 @@ export function ProfileTab({ state, name, onChange }: { state: LearnState; name:
                     <div className="flex flex-col items-center gap-4 rounded-[12px] border-[3px] border-[#050505] bg-white p-5 text-center shadow-[5px_5px_0_#050505]">
                         <div className="relative">
                             <div className="flex size-[130px] items-center justify-center overflow-hidden rounded-full border-[3px] border-[#050505] bg-[#fff8f3] text-white shadow-[4px_4px_0_#050505]">
-                                <img src="/images/profile.svg" alt="Default profile" className="h-full w-full object-cover" />
+                                <img
+                                    src={avatarUrl ?? '/images/profile.svg'}
+                                    alt={avatarUrl ? 'Your profile photo' : 'Default profile'}
+                                    className="h-full w-full object-cover"
+                                />
                             </div>
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-2">
+                            <input
+                                ref={photoInput}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                onChange={onPhotoChosen}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={photoBusy}
+                                onClick={() => photoInput.current?.click()}
+                            >
+                                <Camera />
+                                {photoBusy ? 'Saving…' : avatarUrl ? 'Change photo' : 'Add photo'}
+                            </Button>
+                            {avatarUrl && (
+                                <Button type="button" variant="ghost" size="sm" disabled={photoBusy} onClick={onPhotoRemoved}>
+                                    <Trash2 />
+                                    Remove
+                                </Button>
+                            )}
                         </div>
                         <div>
                             <p className="text-base font-extrabold text-[#050505]">{name}</p>
