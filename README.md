@@ -75,9 +75,9 @@ Imports use the `@/` alias for `src/`.
 
 ## Deploy on Vercel
 
-The frontend (`frontend/`) deploys to Vercel as a static Vite app. The API is the WordPress plugin on `wp.quiz.gm`.
+The frontend (`frontend/`) deploys to Vercel as a static Vite app. The API is the WordPress plugin on `api.quiz.gm`.
 
 1. In Vercel, **Add New → Project**, import this repository.
 2. Set **Root Directory** to `frontend`. The build settings come from `frontend/vercel.json` (`npm run build`, output `dist`).
 3. Under **Domains**, add `quiz.gm` and `www.quiz.gm`. Vercel shows the DNS records to set.
-4. The `/api/...` requests are rewritten to `https://wp.quiz.gm/wp-json/quizgm/v1/...`, so the app needs no API address of its own.
+4. The `/api/...` requests are rewritten to `https://api.quiz.gm/...`, so the app needs no API address of its own.
