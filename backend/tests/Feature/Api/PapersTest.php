@@ -40,6 +40,11 @@ class PapersTest extends TestCase
         PaperQuestion::create(['subject' => 'maths', 'paper_id' => $this->paper->id, 'year' => 2020, 'number' => 3, 'question' => 'Hidden', 'options' => '{}', 'answer' => '']);
     }
 
+    public function test_an_unauthenticated_request_gets_json_401_even_without_an_accept_header(): void
+    {
+        $this->get('/api/papers/subjects')->assertUnauthorized()->assertHeader('Content-Type', 'application/json');
+    }
+
     public function test_every_papers_endpoint_requires_login(): void
     {
         $this->getJson('/api/papers/subjects')->assertUnauthorized();
