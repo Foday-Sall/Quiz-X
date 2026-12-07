@@ -1,5 +1,5 @@
 /**
- * Client for the Quiz X API. Same origin: nginx sends /api/ to the Laravel backend.
+ * Client for the Quiz GM API. Same origin: nginx sends /api/ to the WordPress plugin (Quiz GM Core).
  * Sign-in returns a Sanctum token, kept in localStorage and sent as a Bearer header.
  */
 import { NetworkError, requestWithRetry } from '@/lib/network';
