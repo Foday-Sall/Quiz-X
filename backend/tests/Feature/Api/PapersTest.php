@@ -109,9 +109,12 @@ class PapersTest extends TestCase
 
     public function test_unknown_subject_and_bad_paper_id_are_rejected(): void
     {
-        $this->getJson('/api/papers/years?subject=nope', $this->headers)->assertNotFound();
-        $this->getJson('/api/papers/questions?subject=../etc', $this->headers)->assertNotFound();
-        $this->getJson('/api/papers/paper-questions?subject=maths&paper=abc', $this->headers)->assertStatus(400);
+        $this->getJson('/api/papers/years?subject=nope', $this->headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('subject');
+        $this->getJson('/api/papers/questions?subject=../etc', $this->headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('subject');
+        $this->getJson('/api/papers/paper-questions?subject=maths&paper=abc', $this->headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('paper');
     }
 
     public function test_images_are_served_from_disk_and_bad_names_are_refused(): void

@@ -3,6 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -10,43 +15,32 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request): JsonResponse
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', PasswordRule::min(8)],
-        ]);
-
         $user = User::create([
-            'name' => trim($data['name']),
-            'email' => strtolower(trim($data['email'])),
-            'password' => $data['password'], // hashed by the "hashed" cast on User
+            'name' => trim($request->validated('name')),
+            'email' => $this->normalizeEmail($request->validated('email')),
+            'password' => $request->validated('password'), // hashed by the User model's cast
         ]);
 
-        return response()->json(['user' => $this->userJson($user), 'token' => $this->issueToken($user)], 201);
+        return $this->signedIn($user, 201);
     }
 
-    public function login(Request $request): JsonResponse
+    public function login(LoginRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+        $user = User::where('email', $this->normalizeEmail($request->validated('email')))->first();
 
-        $user = User::where('email', strtolower(trim($data['email'])))->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['These credentials do not match our records.'],
             ]);
         }
 
-        return response()->json(['user' => $this->userJson($user), 'token' => $this->issueToken($user)]);
+        return $this->signedIn($user);
     }
 
     public function logout(Request $request): JsonResponse
@@ -58,28 +52,25 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userJson($request->user())]);
+        return response()->json(['user' => new UserResource($request->user())]);
     }
 
-    /** Always answers the same way, so the endpoint does not reveal which emails have accounts. */
-    public function forgotPassword(Request $request): JsonResponse
+    /** Same answer whether or not the email has an account, so the endpoint reveals nothing. */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $data = $request->validate(['email' => ['required', 'string', 'email']]);
-        Password::sendResetLink(['email' => strtolower(trim($data['email']))]);
+        Password::sendResetLink(['email' => $this->normalizeEmail($request->validated('email'))]);
 
         return response()->json(['message' => 'If that email has an account, a reset link is on its way.']);
     }
 
-    public function resetPassword(Request $request): JsonResponse
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string', PasswordRule::min(8)],
-        ]);
-
         $status = Password::reset(
-            ['email' => strtolower(trim($data['email'])), 'password' => $data['password'], 'token' => $data['token']],
+            [
+                'email' => $this->normalizeEmail($request->validated('email')),
+                'password' => $request->validated('password'),
+                'token' => $request->validated('token'),
+            ],
             function (User $user, string $password) {
                 $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
                 event(new PasswordReset($user));
@@ -93,13 +84,16 @@ class AuthController extends Controller
         return response()->json(['message' => 'Your password has been reset.']);
     }
 
-    private function issueToken(User $user): string
+    private function signedIn(User $user, int $status = 200): JsonResponse
     {
-        return $user->createToken('quizx')->plainTextToken;
+        return response()->json([
+            'user' => new UserResource($user),
+            'token' => $user->createToken('quizx')->plainTextToken,
+        ], $status);
     }
 
-    private function userJson(User $user): array
+    private function normalizeEmail(string $email): string
     {
-        return ['name' => $user->name, 'email' => $user->email];
+        return strtolower(trim($email));
     }
 }

@@ -3,74 +3,44 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Attempts\StoreAttemptRequest;
+use App\Http\Resources\AttemptResource;
 use App\Models\Attempt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
 
 class AttemptController extends Controller
 {
     /** The signed-in user's most recent quizzes, newest first. */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $items = Attempt::where('user_id', $request->user()->id)
-            ->orderByDesc('completed_at')
+        $attempts = Attempt::where('user_id', $request->user()->id)
+            ->latest('completed_at')
             ->limit(30)
-            ->get()
-            ->map(fn (Attempt $a) => $this->toJson($a))
-            ->values();
+            ->get();
 
-        return response()->json($items);
+        return AttemptResource::collection($attempts);
     }
 
-    /** Saves one finished quiz. A client-made id is kept so retries do not create duplicates. */
-    public function store(Request $request): JsonResponse
+    /**
+     * Saves one finished quiz. A client-made id is kept so retries do not create duplicates.
+     * An id that belongs to another account is never reused: a new one is issued instead.
+     */
+    public function store(StoreAttemptRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'id' => ['nullable', 'uuid'],
-            'subject' => ['required', 'string', 'max:40'],
-            'topicId' => ['nullable', 'string', 'max:80'],
-            'title' => ['required', 'string', 'max:200'],
-            'mode' => ['required', 'in:topic,past-paper,practice'],
-            'score' => ['required', 'integer', 'min:0'],
-            'totalQuestions' => ['required', 'integer', 'min:1', 'max:1000'],
-            'completedAt' => ['required', 'date'],
-        ]);
-
         $userId = $request->user()->id;
-        $existing = isset($data['id']) ? Attempt::find($data['id']) : null;
+        $clientId = $request->input('id');
+        $existing = $clientId ? Attempt::find($clientId) : null;
 
-        // A resent attempt returns the stored row. An id owned by another account gets a fresh one instead.
         if ($existing?->user_id === $userId) {
-            return response()->json($this->toJson($existing));
+            return (new AttemptResource($existing))->response();
         }
 
-        $attempt = Attempt::create([
-            'id' => $existing ? (string) Str::uuid() : ($data['id'] ?? (string) Str::uuid()),
-            'user_id' => $userId,
-            'subject' => $data['subject'],
-            'topic_id' => $data['topicId'] ?? null,
-            'title' => $data['title'],
-            'mode' => $data['mode'],
-            'score' => $data['score'],
-            'total_questions' => $data['totalQuestions'],
-            'completed_at' => $data['completedAt'],
-        ]);
+        $id = ($existing || $clientId === null) ? (string) Str::uuid() : $clientId;
+        $attempt = Attempt::create(['id' => $id, 'user_id' => $userId] + $request->toModelAttributes());
 
-        return response()->json($this->toJson($attempt), 201);
-    }
-
-    private function toJson(Attempt $a): array
-    {
-        return [
-            'id' => $a->id,
-            'subject' => $a->subject,
-            'topicId' => $a->topic_id ?: null,
-            'title' => $a->title,
-            'mode' => $a->mode,
-            'score' => $a->score,
-            'totalQuestions' => $a->total_questions,
-            'completedAt' => $a->completed_at->toIso8601String(),
-        ];
+        return (new AttemptResource($attempt))->response()->setStatusCode(201);
     }
 }

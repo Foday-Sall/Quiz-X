@@ -31,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('paper-list', [PapersController::class, 'paperList']);
         Route::get('paper-questions', [PapersController::class, 'paperQuestions']);
         Route::post('grade', [PapersController::class, 'grade']);
-        Route::get('image/{subject}/{file}', [PapersController::class, 'image']);
+        Route::get('image/{subject}/{file}', [PapersController::class, 'image'])
+            ->where(['subject' => '[a-z0-9]{2,40}', 'file' => '[A-Za-z0-9._-]+']);
     });
 });
