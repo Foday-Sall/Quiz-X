@@ -22,9 +22,20 @@ The old PocketBase backend has been removed. Do not reintroduce it.
 | Laravel API      | container `quizx-backend` on `quizx-net`       | 172.18.0.1:8097 (nginx `/api/`) |
 | MariaDB 11.4     | container `quizx-mariadb`                      | 172.18.0.1:3307 (not public)  |
 | Past-paper images| files on disk, not in the database             | `backend/storage/app/private/papers/` |
+| WordPress (blog) | container `quizx-wordpress` on `quizx-net`     | 172.18.0.1:8098 (nginx `wp.quiz.gm`) |
 
 Docker bridge `quizx-net` is 172.18.0.0/16; 172.18.0.1 is the host. Only the
 frontend nginx talks to the API; the API port is bound to that gateway address.
+
+## WordPress (`wp.quiz.gm`)
+
+A separate WordPress site for the blog and marketing pages. It is not part of the quiz app.
+
+- Run with `wordpress/deploy.sh`. Settings (database, password) are in `/home/ubuntu/quizx-wordpress/.env`, mode 600, not in git.
+- WordPress files live in the Docker volume `quizx-wordpress-html`. Back the volume up before big changes.
+- Database: `wp_quizgm` on the MariaDB server, user `wp_quizgm`.
+- TLS: Let's Encrypt certificate for `wp.quiz.gm`, issued with the Cloudflare DNS method, copied to `/home/ubuntu/certs/wp/` and mounted into the frontend nginx container. Renew with certbot in `/home/ubuntu/certs/le`.
+- Cloudflare: `wp.quiz.gm` has an A record to the VPS (not proxied) and a CAA record for `letsencrypt.org`. The zone-level CAA only allows `pki.goog`, so the CAA record is required.
 
 ## Frontend (`frontend/`)
 
