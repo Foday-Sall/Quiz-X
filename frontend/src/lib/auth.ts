@@ -24,13 +24,24 @@ export async function signIn(email: string, password: string): Promise<string | 
     }
 }
 
+/** Emails a one-time code for sign-up. Returns an error message, or null when the request was accepted. */
+export async function sendSignupCode(email: string): Promise<string | null> {
+    try {
+        await submitForm<{ message: string }>('/auth/otp/send', { email: email.trim().toLowerCase() });
+        return null;
+    } catch (error) {
+        return errorText(error);
+    }
+}
+
 /** Returns an error message, or null on success. */
-export async function signUp(name: string, email: string, password: string): Promise<string | null> {
+export async function signUp(name: string, email: string, password: string, code: string): Promise<string | null> {
     try {
         const { user, token } = await submitForm<AuthResponse>('/auth/register', {
             name: name.trim(),
             email: email.trim().toLowerCase(),
             password,
+            code,
         });
         saveSession(token, user);
         return null;

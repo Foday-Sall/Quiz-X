@@ -8,10 +8,8 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
-import { signUp } from '@/lib/auth';
+import { sendSignupCode, signUp } from '@/lib/auth';
 
-// Sign-up form. Demo: no email is sent; the code is always 123456.
-const DEMO_CODE = '123456';
 const orangeButton =
     'h-12 w-full rounded-none border-2 border-black bg-[#ff3e00] px-6 text-base font-bold text-white uppercase shadow-[4px_4px_0_0_#000] transition-all hover:bg-[#ff6d43] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none md:h-11';
 const outlineButton =
@@ -108,29 +106,39 @@ export default function SignupPage() {
         later(() => setStep('password'));
     };
 
-    const handleSignup = (e: FormEvent) => {
+    const handleSignup = async (e: FormEvent) => {
         e.preventDefault();
         if (!(hasMinLength && hasUppercase && hasLowercase && hasNumber)) return setError('Password does not meet all requirements.');
         if (password !== confirmPassword) return setError('Passwords do not match.');
         setError('');
-        later(() => {
-            setStep('verify');
-            setResendCooldown(60);
-        });
+        setLoading(true);
+        const err = await sendSignupCode(email);
+        setLoading(false);
+        if (err) return setError(err);
+        setStep('verify');
+        setResendCooldown(60);
     };
 
-    const handleVerify = (e: FormEvent) => {
+    const handleVerify = async (e: FormEvent) => {
         e.preventDefault();
         setError('');
-        later(async () => {
-            if (otp !== DEMO_CODE) return setError('Invalid code. In the demo the code is 123456.');
-            const err = await signUp(name, email, password);
-            if (err) return setError(err);
-            window.location.assign('/learn');
-        });
+        if (!/^\d{6}$/.test(otp)) return setError('Enter the 6-digit code from your email.');
+        setLoading(true);
+        const err = await signUp(name, email, password, otp);
+        setLoading(false);
+        if (err) return setError(err);
+        window.location.assign('/learn');
     };
 
-    const googleNote = () => setError('Google sign-up is not part of the demo. Use the form below.');
+    const resendCode = async () => {
+        setError('');
+        const err = await sendSignupCode(email);
+        if (err) return setError(err);
+        setResendMessage('A new code was sent to your email.');
+        setResendCooldown(60);
+    };
+
+    const googleNote = () => setError('Google sign-up is coming soon. Use the form below.');
 
     return (
         <AuthLayout
@@ -279,7 +287,7 @@ export default function SignupPage() {
                             <p className="mt-2 text-sm text-muted-foreground">
                                 After you verify and sign in, choose GABECE or WASSCE so we can personalise your subjects and past papers.
                             </p>
-                            <p className="mt-2 text-sm font-semibold text-sky-700">Demo: no email is sent. Your code is 123456.</p>
+                            <p className="mt-2 text-sm font-semibold text-sky-700">We sent a 6-digit code to {email}.</p>
                             {error && (
                                 <p className="mt-2 min-w-0 text-sm font-semibold break-words text-destructive" role="alert">
                                     {error}
@@ -330,10 +338,7 @@ export default function SignupPage() {
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={() => {
-                                            setResendMessage('A new code was sent (demo code: 123456).');
-                                            setResendCooldown(60);
-                                        }}
+                                        onClick={resendCode}
                                         disabled={resendCooldown > 0}
                                         className={`h-10 w-full px-4 text-sm disabled:cursor-not-allowed disabled:opacity-60 ${outlineButton}`}
                                     >
