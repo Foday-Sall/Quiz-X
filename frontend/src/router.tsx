@@ -13,6 +13,7 @@ const LogoutPage = lazy(() => import('@/pages/logout-page'));
 const LoginPage = lazy(() => import('@/pages/auth/login-page'));
 const SignupPage = lazy(() => import('@/pages/auth/signup-page'));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/forgot-password-page'));
+const GoogleCallbackPage = lazy(() => import('@/pages/auth/google-callback-page'));
 const LearnPage = lazy(() => import('@/pages/learn/learn-page'));
 const SubjectPage = lazy(() => import('@/pages/learn/subject-page'));
 const QuizPage = lazy(() => import('@/pages/learn/quiz/quiz-page'));
@@ -39,6 +40,7 @@ const routes = [
     { path: '/login', element: page(<LoginPage />) },
     { path: '/signup', element: page(<SignupPage />) },
     { path: '/forgot-password', element: page(<ForgotPasswordPage />) },
+    { path: '/auth/callback', element: page(<GoogleCallbackPage />) },
     { path: '/logout', element: page(<LogoutPage />) },
     { path: '/learn', element: authed(<LearnPage />) },
     { path: '/learn/:subject', element: authed(<SubjectPage />) },

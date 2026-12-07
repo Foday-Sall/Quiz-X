@@ -8,7 +8,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
-import { sendSignupCode, signUp } from '@/lib/auth';
+import { sendSignupCode, signUp, startGoogleSignIn } from '@/lib/auth';
 
 const orangeButton =
     'h-12 w-full rounded-none border-2 border-black bg-[#ff3e00] px-6 text-base font-bold text-white uppercase shadow-[4px_4px_0_0_#000] transition-all hover:bg-[#ff6d43] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none md:h-11';
@@ -138,7 +138,7 @@ export default function SignupPage() {
         setResendCooldown(60);
     };
 
-    const googleNote = () => setError('Google sign-up is coming soon. Use the form below.');
+    const googleNote = () => startGoogleSignIn();
 
     return (
         <AuthLayout

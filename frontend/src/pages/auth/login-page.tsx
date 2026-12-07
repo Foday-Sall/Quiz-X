@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { signIn } from '@/lib/auth';
+import { signIn, startGoogleSignIn } from '@/lib/auth';
 
 // Sign-in form. Demo: accounts live in this browser only.
 export default function LoginPage() {
@@ -53,7 +53,7 @@ export default function LoginPage() {
                     <CardDescription>Enter your details to access your account.</CardDescription>
                 </CardHeader>
                 <CardContent className="auth-content">
-                    <GoogleButton onClick={() => setError('Google sign-in is not part of the demo. Use demo@quiz.gm / Demo1234.')} />
+                    <GoogleButton onClick={startGoogleSignIn} />
                     <OrDivider />
 
                     <form onSubmit={handleSubmit}>

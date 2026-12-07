@@ -65,3 +65,21 @@ export async function requestPasswordReset(email: string): Promise<string | null
         return errorText(error);
     }
 }
+
+/** Our own Google sign-in (Quiz GM Core on the API). The student is sent to Google and comes back here. */
+export const GOOGLE_SIGN_IN_URL = 'https://api.quiz.gm/?quizgm_google=start';
+
+export function startGoogleSignIn() {
+    window.location.assign(GOOGLE_SIGN_IN_URL);
+}
+
+/** Trades the one-time code from Google's sign-in for the login token. Returns an error message, or null. */
+export async function completeGoogleSignIn(code: string): Promise<string | null> {
+    try {
+        const { user, token } = await submitForm<AuthResponse>('/auth/google/exchange', { code });
+        saveSession(token, user);
+        return null;
+    } catch (error) {
+        return errorText(error);
+    }
+}
