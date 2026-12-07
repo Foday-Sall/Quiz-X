@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { QuestionDiagram } from '@/components/learn/quiz/question-diagram';
 import type { Question } from '@/data/questions';
 import { renderMathText } from '@/lib/math';
-import { type DisplayQuestion, renderQuestionText } from '@/lib/quiz/display';
+import { type DisplayQuestion, questionTextSize, renderQuestionText } from '@/lib/quiz/display';
 import styles from './quiz-page.module.css';
 
 interface Props {
@@ -25,7 +25,7 @@ export function QuestionPanel({ question, display, children }: Props) {
                 </div>
             )}
             <div className={`${styles.clozeQuestionColumn} cloze-question-column`}>
-                <div className={`${styles.gameQBox} game-q-box`}>
+                <div className={`${styles.gameQBox} game-q-box`} data-size={questionTextSize(display.text)}>
                     {question.imageUrl && <QuestionDiagram imageUrl={question.imageUrl} questionNumber={question.questionNumber} />}
                     {display.gapNumber && <div className="cloze-gap-label">Gap {display.gapNumber}</div>}
                     <div className={styles.questionText} dangerouslySetInnerHTML={{ __html: renderQuestionText(display.text) }} />

@@ -1,8 +1,8 @@
 import { pctOf } from '@/lib/format';
-import { pb } from '@/lib/pb';
+import { api } from '@/lib/api';
 import { MAX_SAVED_ATTEMPTS, XP_PER_CORRECT } from './constants';
 import { loadState, saveState } from './store';
-import { ownerId } from './sync';
+import { hasSession } from './sync';
 import type { Attempt, LearnState } from './types';
 
 const DAY_MS = 86_400_000;
@@ -26,19 +26,18 @@ export function recordAttempt(a: Omit<Attempt, 'id' | 'completedAt'>): { state: 
 }
 
 function upload(attempt: Attempt) {
-    const uid = ownerId();
-    if (!uid) return;
-    void pb
-        .collection('attempts')
-        .create({
-            user: uid,
+    if (!hasSession()) return;
+    void api('/attempts', {
+        method: 'POST',
+        body: {
+            id: attempt.id,
             subject: attempt.subject,
-            topicId: attempt.topicId ?? '',
+            topicId: attempt.topicId ?? null,
             title: attempt.title,
             mode: attempt.mode,
             score: attempt.score,
             totalQuestions: attempt.totalQuestions,
             completedAt: attempt.completedAt,
-        })
-        .catch(() => undefined);
+        },
+    }).catch(() => undefined);
 }

@@ -1,52 +1,56 @@
-/** Accounts live in PocketBase (the built-in `users` collection). The SDK keeps the session in localStorage. */
-import { pb } from '@/lib/pb';
+/** Accounts: sign in, sign up, sign out and password reset, against the Laravel API. */
+import { ApiError, api, clearSession, saveSession, sessionUser, type SessionUser, submitForm } from '@/lib/api';
+import { userMessage } from '@/lib/network';
 
-export interface DemoUser {
-    name: string;
-    email: string;
+interface AuthResponse {
+    user: SessionUser;
+    token: string;
 }
 
 /** The signed-in user, or null. Synchronous, so pages can read it on render. */
-export function currentUser(): DemoUser | null {
-    if (!pb.authStore.isValid) return null;
-    const record = pb.authStore.record as { name?: string; email?: string } | null;
-    const { name, email } = record ?? {};
-    return { name: name ?? '', email: email ?? '' };
-}
+export const currentUser = (): SessionUser | null => sessionUser();
+
+/** Turns a failed request into the sentence shown on the form. */
+const errorText = (error: unknown): string => (error instanceof ApiError ? error.message : userMessage(error));
 
 /** Returns an error message, or null on success. */
 export async function signIn(email: string, password: string): Promise<string | null> {
     try {
-        await pb.collection('users').authWithPassword(email.trim(), password);
+        const { user, token } = await submitForm<AuthResponse>('/auth/login', { email: email.trim(), password });
+        saveSession(token, user);
         return null;
-    } catch {
-        return 'These credentials do not match our records.';
+    } catch (error) {
+        return errorText(error);
     }
 }
 
 /** Returns an error message, or null on success. */
 export async function signUp(name: string, email: string, password: string): Promise<string | null> {
     try {
-        await pb.collection('users').create({
+        const { user, token } = await submitForm<AuthResponse>('/auth/register', {
             name: name.trim(),
             email: email.trim().toLowerCase(),
             password,
-            passwordConfirm: password,
         });
-    } catch (err) {
-        const data = (err as { response?: { data?: Record<string, { message?: string }> } }).response?.data ?? {};
-        const first = Object.values(data)[0]?.message;
-        return first ?? 'We could not create the account. The email may already be taken.';
+        saveSession(token, user);
+        return null;
+    } catch (error) {
+        return errorText(error);
     }
-    return signIn(email, password);
 }
 
+/** Ends the session on the server (best effort) and clears it on this device. */
 export function signOut() {
-    pb.authStore.clear();
+    void api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    clearSession();
 }
 
-/** Password reset by email is not set up yet. */
+/** Asks for a reset email. The answer is the same whether or not the email has an account. */
 export async function requestPasswordReset(email: string): Promise<string | null> {
-    void email;
-    return 'Password reset by email is not set up yet. Ask the team to reset your password.';
+    try {
+        await submitForm('/auth/forgot-password', { email: email.trim().toLowerCase() });
+        return null;
+    } catch (error) {
+        return errorText(error);
+    }
 }

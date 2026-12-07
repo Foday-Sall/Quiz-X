@@ -61,3 +61,27 @@ export function hasLongQuestionContent(text: string, options: string[], hasImage
     const optionsLength = options.reduce((total, option) => total + option.length, 0);
     return hasImage || text.length >= 180 || optionsLength >= 260 || options.some((option) => option.length >= 72);
 }
+
+/** Size tier for question text: longer questions get a smaller font so the card stays compact. */
+export type TextSize = 'normal' | 'medium' | 'long' | 'xlong';
+
+/** Plain-text length, ignoring HTML tags and extra whitespace. */
+function plainLength(value: string): number {
+    return value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().length;
+}
+
+export function questionTextSize(text: string): TextSize {
+    const length = plainLength(text);
+    if (length <= 90) return 'normal';
+    if (length <= 170) return 'medium';
+    if (length <= 260) return 'long';
+    return 'xlong';
+}
+
+/** Size tier for an answer option (short answers stay at full size). */
+export function answerTextSize(option: string): 'normal' | 'medium' | 'long' {
+    const length = plainLength(option);
+    if (length <= 28) return 'normal';
+    if (length <= 56) return 'medium';
+    return 'long';
+}

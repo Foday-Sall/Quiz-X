@@ -1,37 +1,28 @@
-import { pb } from '@/lib/pb';
+import { api, getToken } from '@/lib/api';
 import type { LearnState } from './types';
 
 const SYNC_DELAY_MS = 800;
 
-export const ownerId = (): string | undefined => pb.authStore.record?.id;
-
-/** PocketBase filter for the signed-in user's rows; the SDK escapes the value. */
-export const mine = (uid: string) => pb.filter('user = {:uid}', { uid });
+/** True when someone is signed in, so progress should be saved to the server. */
+export const hasSession = (): boolean => Boolean(getToken());
 
 let syncTimer: ReturnType<typeof setTimeout> | undefined;
 let pending: LearnState | null = null;
 
-/** Saves the progress summary to PocketBase. Offline, the local copy stays and the next change retries. */
+/** Saves the progress summary to the server. Offline, the local copy stays and the next change retries. */
 async function upsert(s: LearnState) {
-    const uid = ownerId();
-    if (!uid) return;
+    if (!hasSession()) return;
     const data = {
-        user: uid,
         hearts: s.hearts,
         heartsRefillFrom: s.heartsRefillFrom ?? null,
         xp: s.xp,
         streak: s.streak,
-        lastPlayed: s.lastPlayed ?? '',
+        lastPlayed: s.lastPlayed ?? null,
         examSystem: s.examSystem,
         completed: s.completed,
     };
     try {
-        const row = await pb
-            .collection('learn_state')
-            .getFirstListItem(mine(uid))
-            .catch(() => null);
-        if (row) await pb.collection('learn_state').update(row.id, data);
-        else await pb.collection('learn_state').create(data);
+        await api('/progress', { method: 'PUT', body: data });
     } catch {
         // Offline or rejected: the local copy stays and the next change retries.
     }
@@ -39,7 +30,7 @@ async function upsert(s: LearnState) {
 
 /** Batches rapid changes into one request. */
 export function queueSync(s: LearnState) {
-    if (!ownerId()) return;
+    if (!hasSession()) return;
     pending = s;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {

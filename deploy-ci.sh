@@ -6,4 +6,5 @@ cd /home/ubuntu/Quiz-X
 git fetch origin main
 git pull --ff-only origin main
 git log --oneline -1
+./backend/deploy.sh
 ./deploy.sh

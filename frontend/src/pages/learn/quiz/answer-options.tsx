@@ -1,6 +1,7 @@
 import type { Question } from '@/data/questions';
 import { optionLetter } from '@/lib/format';
 import { renderMathText } from '@/lib/math';
+import { answerTextSize } from '@/lib/quiz/display';
 import styles from './quiz-page.module.css';
 
 const CORRECT = `${styles.correct} ${styles.shakeLeftRight} shake-left-right correct`;
@@ -29,6 +30,7 @@ export function AnswerOptions({ question, chosen, hidden, onSelect }: Props) {
                 <button
                     key={choice}
                     className={`${styles.answerBtn} answer-btn ${stateOf(choice)}`}
+                    data-size={answerTextSize(option)}
                     disabled={answered || hidden.has(choice)}
                     onClick={() => onSelect(choice)}
                     aria-label={`Answer ${optionLetter(choice)}: ${option}`}
