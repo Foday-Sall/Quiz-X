@@ -7,6 +7,8 @@ const schema = z.object({
   FRONTEND_URL: z.string().url().default("http://localhost:5173"),
   BETTER_AUTH_SECRET: z.string().min(32, "Set BETTER_AUTH_SECRET to 32+ random characters"),
   DATABASE_PATH: z.string().default("./data/auth.db"),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 });
 
 export const env = schema.parse(process.env);
