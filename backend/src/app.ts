@@ -1,25 +1,17 @@
 import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth.js";
-import { env } from "./config/env.js";
-import { healthRouter } from "./routes/health.js";
-import { meRouter } from "./routes/me.js";
+import { securityHeaders, corsForFrontend, authRateLimit } from "./middleware/security.js";
+import { apiRouter } from "./routes/index.js";
 
 export const app = express();
 
-app.use(helmet());
-app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
+app.use(securityHeaders);
+app.use(corsForFrontend);
 
-// Auth routes must be mounted before the JSON body parser.
-app.use(
-  "/api/auth",
-  rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }),
-);
+// Auth routes are mounted before the JSON body parser.
+app.use("/api/auth", authRateLimit);
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use(express.json());
-app.use(healthRouter);
-app.use(meRouter);
+app.use(apiRouter);
