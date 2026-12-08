@@ -1,4 +1,6 @@
 import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
+import { sendMail } from "./mail.js";
 import { pool } from "../db/client.js";
 import { env } from "../config/env.js";
 
@@ -13,11 +15,14 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: pool,
   trustedOrigins: [env.FRONTEND_URL],
+  // Lets the React app send the session as "Authorization: Bearer <token>".
+  plugins: [
+    bearer(),
+  ],
   emailAndPassword: {
     enabled: true,
-    // Wire this to a real mailer (nodemailer or Resend) before launch.
     sendResetPassword: async ({ user, url }) => {
-      console.info(`[password-reset] ${user.email}: ${url}`);
+      void sendMail(user.email, "Reset your Quiz X password", `Reset link: ${url}`);
     },
   },
   socialProviders: google ? { google } : {},
