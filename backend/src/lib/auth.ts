@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import Database from "better-sqlite3";
+import { pool } from "../db/client.js";
 import { env } from "../config/env.js";
 
 // Google sign-in is enabled only when both credentials are set.
@@ -11,7 +11,7 @@ const google =
 export const auth = betterAuth({
   baseURL: env.APP_URL,
   secret: env.BETTER_AUTH_SECRET,
-  database: new Database(env.DATABASE_PATH),
+  database: pool,
   trustedOrigins: [env.FRONTEND_URL],
   emailAndPassword: {
     enabled: true,
